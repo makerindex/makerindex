@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.log
+.DS_Store
+
+# MCP Registry 올리기 도구(내려받은 실행 파일, 저장소에 넣지 않음)
+registry/mcp-publisher*
+registry/.mcpregistry_*

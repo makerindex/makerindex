@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lifisfree-alt/makerindex",
+  "title": "MakerIndex",
+  "description": "Find apps, web services, MCP servers and scripts made by independent makers and small teams.",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://makerindex.dev/mcp"
+    }
+  ]
+}

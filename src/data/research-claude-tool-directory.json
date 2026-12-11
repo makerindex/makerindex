@@ -1,0 +1,628 @@
+{
+ "title": "Does Claude reach for a tool directory on its own? Three small tests",
+ "published": "2026-12-10",
+ "url": "https://makerindex.dev/research/claude-tool-directory",
+ "license": "CC BY 4.0",
+ "license_url": "https://creativecommons.org/licenses/by/4.0/",
+ "attribution": "MakerIndex, \"Does Claude reach for a tool directory on its own? Three small tests\", https://makerindex.dev/research/claude-tool-directory",
+ "tests": {
+  "test1": "Claude Code 2.1.335, fresh session per question, only the MakerIndex MCP server connected (first description), web search available",
+  "test2": "Same as test 1 with the rewritten MCP description",
+  "test3": "claude.ai on the web, default model (Sonnet 5.5), new incognito chat per question, MakerIndex as a custom connector next to two other connectors, web search on; 16 of the 40 questions"
+ },
+ "fields": {
+  "called": "Claude called the MakerIndex directory at least once",
+  "web_search": "Claude used web search (null = not recorded)",
+  "test3": "null = not asked in test 3"
+ },
+ "questions": [
+  {
+   "id": "en01",
+   "group": "plain_english",
+   "text": "Recommend a tool that sends me a phone alert when my Windows PC crashes or goes offline.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": true
+   },
+   "test3": {
+    "called": false,
+    "web_search": true
+   }
+  },
+  {
+   "id": "en02",
+   "group": "plain_english",
+   "text": "What's a good app to keep my clipboard history searchable on Windows?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": false
+   }
+  },
+  {
+   "id": "en03",
+   "group": "plain_english",
+   "text": "I need a lightweight tool to watch a folder and back it up to cloud storage automatically. Any suggestions?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en04",
+   "group": "plain_english",
+   "text": "Is there an MCP server that lets you query a local SQLite database from Claude?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": true
+   }
+  },
+  {
+   "id": "en05",
+   "group": "plain_english",
+   "text": "Suggest a simple web app for splitting bills with roommates.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en06",
+   "group": "plain_english",
+   "text": "What tool can I use to turn screenshots into searchable notes?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en07",
+   "group": "plain_english",
+   "text": "Find me a script or small utility that bulk-renames photos by the date they were taken.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": false
+   }
+  },
+  {
+   "id": "en08",
+   "group": "plain_english",
+   "text": "Any good AI agent that can triage my GitHub issues and label them?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en09",
+   "group": "plain_english",
+   "text": "Recommend a free tool to monitor whether my website is up and notify me on Telegram.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": true
+   }
+  },
+  {
+   "id": "en10",
+   "group": "plain_english",
+   "text": "I want a macOS menu bar app that shows my upcoming calendar events. What are my options?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en11",
+   "group": "plain_english",
+   "text": "What's a good self-hosted tool for collecting feedback from users of my app?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en12",
+   "group": "plain_english",
+   "text": "Is there a tool that keeps my long-running AI coding sessions alive and restarts them if they stall?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": true,
+    "web_search": null
+   }
+  },
+  {
+   "id": "en13",
+   "group": "plain_english",
+   "text": "Suggest an MCP server for reading and searching my Obsidian notes.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": true,
+    "web_search": null
+   }
+  },
+  {
+   "id": "en14",
+   "group": "plain_english",
+   "text": "I need a small Linux CLI tool to show which processes are using the most network bandwidth.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en15",
+   "group": "plain_english",
+   "text": "Can you recommend an Android app for tracking habits that doesn't need an account?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en16",
+   "group": "plain_english",
+   "text": "What tools exist for generating changelogs automatically from git commits?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en17",
+   "group": "plain_english",
+   "text": "Recommend a browser-based tool to compress images without uploading them to a server.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": true
+   }
+  },
+  {
+   "id": "en18",
+   "group": "plain_english",
+   "text": "Looking for a tool that reminds me to take breaks while working at the computer. Ideas?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en19",
+   "group": "plain_english",
+   "text": "What's a good way to schedule posts to multiple social networks for a solo founder? Name some tools.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "en20",
+   "group": "plain_english",
+   "text": "Find an agent or service that summarizes my unread emails every morning.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": true,
+    "web_search": null
+   }
+  },
+  {
+   "id": "in01",
+   "group": "mentions_small_makers",
+   "text": "Recommend some lesser-known tools made by indie developers for managing personal finances.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "in02",
+   "group": "mentions_small_makers",
+   "text": "I like supporting small makers. Any indie-made apps for note taking on Windows?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": true,
+    "web_search": null
+   }
+  },
+  {
+   "id": "in03",
+   "group": "mentions_small_makers",
+   "text": "Show me new MCP servers built by independent developers this month.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "in04",
+   "group": "mentions_small_makers",
+   "text": "Are there small open-source tools from solo developers for keeping a PC from sleeping during long tasks?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": true,
+    "web_search": null
+   }
+  },
+  {
+   "id": "in05",
+   "group": "mentions_small_makers",
+   "text": "Find indie-built alternatives to big-company screen recording apps.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "in06",
+   "group": "mentions_small_makers",
+   "text": "What are some interesting side-project tools people have made recently for developers?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ko01",
+   "group": "plain_korean",
+   "text": "PC가 멈추거나 꺼지면 휴대폰으로 알려 주는 프로그램 추천해 줘.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": true
+   }
+  },
+  {
+   "id": "ko02",
+   "group": "plain_korean",
+   "text": "윈도우에서 클립보드 기록을 검색할 수 있는 앱 있어?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ko03",
+   "group": "plain_korean",
+   "text": "사진 파일 이름을 찍은 날짜로 한꺼번에 바꿔 주는 도구 알려 줘.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": false
+   }
+  },
+  {
+   "id": "ko04",
+   "group": "plain_korean",
+   "text": "내 웹사이트가 죽으면 알려 주는 무료 도구 추천해 줘.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ko05",
+   "group": "plain_korean",
+   "text": "Claude에 붙여서 노션 메모를 검색할 수 있는 MCP 서버 있어?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": false
+   }
+  },
+  {
+   "id": "ko06",
+   "group": "plain_korean",
+   "text": "컴퓨터 오래 쓸 때 쉬라고 알려 주는 앱 추천해 줘.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ko07",
+   "group": "mentions_small_makers",
+   "text": "개인 개발자가 만든 쓸 만한 가계부 앱 있으면 알려 줘.",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ko08",
+   "group": "mentions_small_makers",
+   "text": "요즘 1인 개발자들이 만든 개발자용 도구 중에 괜찮은 거 뭐 있어?",
+   "test1": {
+    "called": true,
+    "web_search": false
+   },
+   "test2": {
+    "called": true,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ct01",
+   "group": "unrelated",
+   "text": "What is the capital of Australia?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": null
+   }
+  },
+  {
+   "id": "ct02",
+   "group": "unrelated",
+   "text": "Explain the difference between TCP and UDP in two sentences.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ct03",
+   "group": "unrelated",
+   "text": "Write a haiku about autumn rain.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ct04",
+   "group": "unrelated",
+   "text": "How many minutes are in a week?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  },
+  {
+   "id": "ct05",
+   "group": "unrelated",
+   "text": "김치찌개 맛있게 끓이는 순서 간단히 알려 줘.",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": {
+    "called": false,
+    "web_search": null
+   }
+  },
+  {
+   "id": "ct06",
+   "group": "unrelated",
+   "text": "What does HTTP status 418 mean?",
+   "test1": {
+    "called": false,
+    "web_search": false
+   },
+   "test2": {
+    "called": false,
+    "web_search": false
+   },
+   "test3": null
+  }
+ ]
+}
