@@ -12,7 +12,7 @@ type Doc = { title: string; description: string; sections: ([string, string[]] |
 
 const OPERATOR = { en: "Jinho Lee (individual)", ko: "이진호(개인)" };
 export const CONTACT = "hello@makerindex.dev";
-const UPDATED = { en: "Last updated: December 11, 2026", ko: "마지막 수정: 2026년 12월 11일" };
+const UPDATED = { en: "Last updated: December 12, 2026", ko: "마지막 수정: 2026년 12월 12일" };
 
 const DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
   en: {
@@ -95,7 +95,7 @@ const DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
           "The owner sees a notice 14 days before. A tool comes back by itself as soon as its link opens again, the owner edits the card or presses “Still in use” (once a year is enough), or people go to its site again.",
         ], "archive"],
         ["Before you install", [
-          "Each tool page has a “Before you install” box. It lists facts we could check in public records, each with its source and the date we checked: malware and vulnerability records in OSV for the current version of the package, whether the npm package runs a script on install and carries a provenance statement, when the GitHub repository and account were created, whether the repository is archived, its published security advisories, and for remote MCP servers that answer without login, the date their tool descriptions last changed.",
+          "Each tool page has a “Before you install” box. It lists facts we could check in public records, each with its source and the date we checked: malware and vulnerability records in OSV for the current version of the package, whether the npm package runs a script on install and carries a provenance statement, whether the PyPI package ships only source (so its build code runs on install) and whether its files carry attestations, when the GitHub repository and account were created, whether the repository is archived, its published security advisories, and for remote MCP servers that answer without login, the date their tool descriptions last changed.",
           "It is not a safety rating. We do not run the code, scan binaries, compare the published package with the repository, or verify who the maker is, and the box says so under “Not checked”. A package is matched to a card only when the card's install line names it, or when the repository and the package registry point at each other. Facts are refreshed about once a week and never change the order of results.",
           "When OSV has a malware record for the current version of a tool's package, the card carries a “Malware record” warning. That label repeats the public record; it is not our verdict, and it goes away when the record is withdrawn. If a fact is wrong, use “This record is wrong” on the tool page.",
         ], "before-install"],
@@ -191,7 +191,7 @@ const DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
           "주인에게는 14일 전부터 알립니다. 링크가 다시 열리거나, 주인이 카드를 고치거나 「아직 쓰고 있어요」를 누르거나(1년에 한 번이면 충분), 다시 사이트로 넘어가는 사람이 생기면 저절로 돌아옵니다.",
         ], "archive"],
         ["받기 전에 볼 것", [
-          "도구 페이지마다 「받기 전에 볼 것」 칸이 있습니다. 공개 기록에서 확인할 수 있는 사실을 출처·확인한 날과 함께 적습니다: 패키지 지금 버전의 악성·취약점 신고 기록(OSV), npm 패키지가 설치할 때 스크립트를 실행하는지와 출처 증명이 붙어 있는지, GitHub 저장소와 계정을 만든 때, 저장소 보관 여부, 공개된 보안 권고, 그리고 로그인 없이 답하는 원격 MCP 서버는 도구 설명이 마지막으로 바뀐 날.",
+          "도구 페이지마다 「받기 전에 볼 것」 칸이 있습니다. 공개 기록에서 확인할 수 있는 사실을 출처·확인한 날과 함께 적습니다: 패키지 지금 버전의 악성·취약점 신고 기록(OSV), npm 패키지가 설치할 때 스크립트를 실행하는지와 출처 증명이 붙어 있는지, PyPI 패키지가 소스 꾸러미뿐이라 설치할 때 빌드 코드가 도는지와 파일 증명(attestations)이 붙어 있는지, GitHub 저장소와 계정을 만든 때, 저장소 보관 여부, 공개된 보안 권고, 그리고 로그인 없이 답하는 원격 MCP 서버는 도구 설명이 마지막으로 바뀐 날.",
           "안전 등급이 아닙니다. 코드를 돌려 보지 않고, 실행 파일을 검사하지 않으며, 배포본이 저장소와 같은지나 만든 사람이 누구인지도 확인하지 않습니다. 칸의 「확인하지 않은 것」에 그대로 적습니다. 패키지는 카드의 설치 줄에 적혀 있거나, 저장소와 패키지 레지스트리가 서로를 가리킬 때만 카드에 연결합니다. 사실은 일주일에 한 번쯤 다시 확인하고, 검색 순서에는 쓰지 않습니다.",
           "패키지 지금 버전에 OSV 「악성」 신고 기록이 있으면 카드에 「악성 신고 기록」 경고가 붙습니다. 공개 기록을 그대로 옮긴 표시이고 MakerIndex의 판정이 아니며, 기록이 내려가면 표시도 사라집니다. 사실이 틀렸으면 도구 페이지의 「기록이 틀렸어요」로 알려 주세요.",
         ], "before-install"],

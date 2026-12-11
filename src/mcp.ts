@@ -14,7 +14,13 @@ import { NOT_LISTED, lookupByAddress } from "./db/lookup";
 // 0.2.0(12/11): lookup_address 추가, cautions·before_install 칸, 안내문에 「받기 전에 사실 확인」 용도. Claude 목록 정책 3-H대로 Anthropic에 알림(대표가 보냄)
 export const MCP_VERSION = "0.2.0";
 
-const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true } as const;
+/** 쓰임 숫자에 남기는 도구 이름: 우리 도구 4개만, 나머지(심사·점검이 보내는 없는 이름)는 unknown_tool 하나로 묶는다 */
+export const MCP_TOOL_NAMES = ["search_tools", "get_tool", "lookup_address", "list_new_tools"] as const;
+export function usageName(name: string): string {
+  return (MCP_TOOL_NAMES as readonly string[]).includes(name) ? name : "unknown_tool";
+}
+
+const READ_ONLY ={ readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true } as const;
 
 function pageUrl(base: string, slug: string) {
   return `${base}/tools/${encodeURIComponent(slug)}`;
@@ -214,7 +220,7 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
         .then(async (body) => {
           const calls = (Array.isArray(body) ? body : [body]).filter((m) => m && m.method === "tools/call" && typeof m.params?.name === "string");
           const source = self ? "self" : callSource(request.url, request.headers.get("user-agent") ?? undefined);
-          for (const m of calls) await recordUsage(env.DB, utcDay(), "mcp", m.params.name, source);
+          for (const m of calls) await recordUsage(env.DB, utcDay(), "mcp", usageName(m.params.name), source);
         })
         .catch(() => {}),
     );

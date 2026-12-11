@@ -1,6 +1,7 @@
 // 4단계 시험: 도구 찾기 MCP(/mcp). 실제 MCP 클라이언트(SDK 2판)와, 2025년 방식(지금의 Claude·ChatGPT가 쓰는 옛 방식) 둘 다
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MCP_TOOL_NAMES, usageName } from "../src/mcp";
 import { BASE, startApp } from "./helpers";
 
 let ctx: Awaited<ReturnType<typeof startApp>>;
@@ -105,6 +106,10 @@ describe("2025년 방식 클라이언트", () => {
     expect((await readJson(init)).result?.serverInfo?.name).toBe("makerindex");
     const list = await readJson(await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
     expect(list.result?.tools).toHaveLength(4);
+    // 쓰임 숫자에 남기는 이름 목록은 실제 도구와 같아야 한다(도구를 더하면 MCP_TOOL_NAMES도)
+    expect((list.result?.tools as { name: string }[]).map((t) => t.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
+    expect(usageName("search_tools")).toBe("search_tools");
+    expect(usageName("__verifymcp_auth_probe_1834")).toBe("unknown_tool");
     const found = await readJson(await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_tools", arguments: { query: "invoice" } } }));
     expect(found.result?.structuredContent?.tools?.[0]?.slug).toBe("tiny-invoice");
   });

@@ -47,6 +47,8 @@ ${f.more ? html`<p>${F.malwareMore(f.more)}</p>` : ""}
         return html`<li><p><strong>${F.no_known_records(f.version ?? "")}</strong></p>${meta([B.src.OSV, checked(f), link(f, B.record)])}${notMean(f)}</li>`;
       case "runs_script_on_install":
         return html`<li><p><strong>${F.runs_script_on_install}</strong></p>${meta([B.src[f.source], checked(f), f.script ? html`<code lang="en">${f.script}</code>` : null])}${notMean(f)}</li>`;
+      case "builds_from_source":
+        return html`<li><p><strong>${F.builds_from_source}</strong></p>${meta([B.src[f.source], checked(f), link(f, f.package ?? "")])}${notMean(f)}</li>`;
       case "has_provenance":
         return html`<li><p><strong>${F.has_provenance}</strong></p>${meta([B.src[f.source], checked(f), link(f, f.package ?? "")])}${notMean(f)}</li>`;
       case "github_repo": {

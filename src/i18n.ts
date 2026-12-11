@@ -170,6 +170,7 @@ const en = {
         no_known_records: (v: string) => `No malware or vulnerability records for the current version (${v})`,
         runs_script_on_install: "Runs a script automatically on install",
         has_provenance: "The package has a provenance statement",
+        builds_from_source: "Only a source package: installing it runs the package's build code",
         repoMade: (ago: string) => `Repository created ${ago}`,
         ownerMade: (ago: string) => `account created ${ago}`,
         archived: "The repository is archived (no longer updated)",
@@ -189,6 +190,7 @@ const en = {
         no_known_records: "Nobody has reported a problem yet. It does not mean there is no problem.",
         runs_script_on_install: "This is common and not a sign of a bad tool. It does mean code runs on your computer as soon as you install it.",
         has_provenance: "It shows where the package was built. It does not mean the code has nothing harmful in it.",
+        builds_from_source: "Many Python packages ship only source and are fine. It does mean code from the package runs on your computer while it installs.",
         tool_descriptions_changed: "Descriptions also change when features are added. But the text your AI reads is different now, so take another look if you have used this tool for a while.",
       } as Record<string, string>,
       notChecked: {
@@ -366,6 +368,7 @@ const ko: M = {
         no_known_records: (v: string) => `지금 버전(${v})에 악성·취약점 신고 기록 없음`,
         runs_script_on_install: "설치할 때 스크립트가 자동으로 실행돼요",
         has_provenance: "배포본에 출처 증명이 붙어 있어요",
+        builds_from_source: "소스 꾸러미뿐이라, 설치할 때 그 패키지의 빌드 코드가 돌아요",
         repoMade: (ago: string) => `저장소 ${ago}에 만듦`,
         ownerMade: (ago: string) => `계정 ${ago}에 만듦`,
         archived: "저장소가 보관됐어요(더 고치지 않음)",
@@ -385,6 +388,7 @@ const ko: M = {
         no_known_records: "아직 아무도 신고하지 않았다는 뜻이에요. 문제가 없다는 뜻이 아니에요.",
         runs_script_on_install: "흔한 일이에요. 나쁜 도구라는 뜻이 아니에요. 다만 설치만 해도 내 PC에서 코드가 돌아요.",
         has_provenance: "어디서 만든 배포본인지만 알려 줘요. 코드에 나쁜 것이 없다는 뜻이 아니에요.",
+        builds_from_source: "소스만 올리는 파이썬 패키지도 흔하고 나쁜 뜻이 아니에요. 다만 설치하는 동안 그 패키지의 코드가 내 PC에서 돌아요.",
         tool_descriptions_changed: "기능을 더했을 때도 바뀌어요. 다만 AI가 읽는 설명이 바뀌었으니, 오래 써 온 도구라면 한 번 다시 보세요.",
       } as Record<string, string>,
       notChecked: {

@@ -146,12 +146,16 @@ export interface FtsTerms {
   need: number;
   /** 종류 낱말이 섞였을 때: 종류 낱말이 아닌 낱말들과, 그중 몇 개 이상 맞아야 하나 */
   must?: { terms: string[]; need: number };
+  /** 이름·한 줄 소개·태그에 하나 이상 맞아야 하는 낱말(설명 속 지나가는 한마디로는 결과에 넣지 않음) */
+  core?: string;
 }
 
 /**
  * 검색 문구 → FTS5 질의. 낱말마다 앞부분 일치. 특수 문자는 버린다.
  * 흔한 낱말은 빼고, 남은 낱말이 2개 이하면 모두, 3개 이상이면 40%(올림) 이상 맞아야 결과에 넣는다.
  * 종류 낱말(mcp·server·agent 등)이 섞여 있으면, 종류 낱말이 아닌 낱말도 같은 규칙으로 따로 맞아야 한다.
+ * 찾는 낱말(종류 낱말이 아닌 것) 중 하나는 이름·한 줄 소개·태그에 있어야 한다(12/12: 「postgres」에 설명 속 「PostgreSQL에 저장」만 있는 틱톡 도구가 나옴).
+ * 두 글자 낱말은 앞부분 일치를 하지 않는다(12/12: 「pr」이 「prefabs」에 맞음).
  */
 export function ftsTerms(q: string): FtsTerms | null {
   const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 || /\p{N}/u.test(w));
@@ -160,12 +164,16 @@ export function ftsTerms(q: string): FtsTerms | null {
   // 흔한 낱말뿐이면(예: 「tools」) 그 낱말로 찾는다
   const picked = (meaningful.length ? meaningful : unique).slice(0, 8);
   if (!picked.length) return null;
-  const terms = picked.map((w) => `"${w}"*`);
+  const term = (w: string) => (w.length <= 2 ? `"${w}"` : `"${w}"*`);
+  const terms = picked.map(term);
   const needOf = (n: number) => (n <= 2 ? n : Math.ceil(n * 0.4));
   const need = needOf(picked.length);
   const strong = picked.filter((w) => !KIND_WORDS.has(w));
-  const must = strong.length && strong.length < picked.length ? { terms: strong.map((w) => `"${w}"*`), need: needOf(strong.length) } : undefined;
-  return { match: terms.join(" OR "), terms, need, ...(must ? { must } : {}) };
+  const must = strong.length && strong.length < picked.length ? { terms: strong.map(term), need: needOf(strong.length) } : undefined;
+  // 흔한 낱말뿐인 질문(「tools」)과 종류 낱말뿐인 질문(「mcp server」: 종류는 글보다 kind 칸에 있음)은 따로 보지 않는다
+  const coreWords = meaningful.length ? strong : [];
+  const core = coreWords.length ? `{name tagline tags} : (${coreWords.map(term).join(" OR ")})` : undefined;
+  return { match: terms.join(" OR "), terms, need, ...(must ? { must } : {}), ...(core ? { core } : {}) };
 }
 
 export async function searchTools(db: D1Database, query: ToolQuery): Promise<{ tools: PublicTool[]; total: number }> {
@@ -191,6 +199,11 @@ export async function searchTools(db: D1Database, query: ToolQuery): Promise<{ t
       const hits = fts.must.terms.map(() => "(t.rowid IN (SELECT rowid FROM tools_fts WHERE tools_fts MATCH ?))").join(" + ");
       where.push(`(${hits}) >= ?`);
       binds.push(...fts.must.terms, fts.must.need);
+    }
+    if (fts.core) {
+      // 설명 속 지나가는 한마디로만 걸린 도구는 빼기
+      where.push("t.rowid IN (SELECT rowid FROM tools_fts WHERE tools_fts MATCH ?)");
+      binds.push(fts.core);
     }
     // 관련도가 비슷하면 주인 확인 먼저(12/11 대표 3-A). bm25(f.rank, 낮을수록 잘 맞음)를 1등 점수에 견줘 10%씩 칸을 나누고,
     // 같은 칸 안에서만 주인 확인을 앞에 둔다. 덜 맞는 도구가 주인 확인만으로 크게 올라가지 않게. 숨기는 도구는 없다.

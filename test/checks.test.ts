@@ -48,7 +48,13 @@ const fetcher = async (url: string, init?: RequestInit): Promise<Response> => {
   if (url === `https://registry.npmjs.org/chk-${U}-bad/latest`) return Response.json({ version: "1.0.16", scripts: {} });
   if (url === `https://registry.npmjs.org/chk-${U}-match/latest`) return Response.json({ version: "0.4.0", repository: { type: "git", url: `git+https://github.com/chk${U}/match.git` } });
   if (url === `https://registry.npmjs.org/chk-${U}-other/latest`) return Response.json({ version: "9.9.9", repository: "github:someone-else/other" });
-  if (url === `https://pypi.org/pypi/chk-${U}-py/json`) return Response.json({ info: { version: "2.0.0", project_urls: { Source: `https://github.com/chk${U}/py` } } });
+  if (url === `https://pypi.org/pypi/chk-${U}-py/json`) {
+    return Response.json({ info: { version: "2.0.0", project_urls: { Source: `https://github.com/chk${U}/py` } }, urls: [{ packagetype: "sdist", filename: `chk_${U}_py-2.0.0.tar.gz` }] });
+  }
+  // simple API: 지금 버전 파일에만 증명, 옛 파일의 증명은 세지 않는다
+  if (url === `https://pypi.org/simple/chk-${U.toLowerCase()}-py/`) {
+    return Response.json({ files: [{ filename: `chk_${U}_py-1.0.0.tar.gz`, provenance: "https://pypi.org/integrity/x/1.0.0/old/provenance" }, { filename: `chk_${U}_py-2.0.0.tar.gz`, provenance: "https://pypi.org/integrity/x/2.0.0/new/provenance" }] });
+  }
   if (url === "https://api.osv.dev/v1/query") {
     const body = JSON.parse(String(init?.body)) as { package: { name: string; ecosystem: string }; version?: string };
     if (body.package.name === `chk-${U}-bad` && malwareOn) {
@@ -131,7 +137,7 @@ describe("사실 모으기", () => {
     expect(squat.osv).toBeUndefined();
     // PyPI: 내려간 기록(withdrawn)은 세지 않는다
     const py = parseChecks((await checks(ids.py!))!.facts as string);
-    expect(py.package).toMatchObject({ registry: "pypi", name: `chk-${U}-py`, from: "repo", version: "2.0.0" });
+    expect(py.package).toMatchObject({ registry: "pypi", name: `chk-${U}-py`, from: "repo", version: "2.0.0", source_only: true, provenance: true });
     expect(py.osv).toEqual({ malware: [], vulns: 1 });
     // 물어볼 것이 없는 도구도 확인한 것으로 적는다
     expect((await checks(ids.none!))!.checked_at).toBeTruthy();
@@ -185,6 +191,11 @@ describe("사실 모으기", () => {
     expect(bad).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(bad).not.toContain("<b>x</b>");
 
+    // PyPI: 소스 꾸러미뿐 · 파일 증명(12/12)
+    const py = await page("py");
+    expect(py).toContain("소스 꾸러미뿐이라, 설치할 때 그 패키지의 빌드 코드가 돌아요");
+    expect(py).toContain("배포본에 출처 증명이 붙어 있어요");
+    expect((await api("py")).tool.before_install!.facts.map((f) => f.fact)).toEqual(["vuln_records", "builds_from_source", "has_provenance", "github_repo"]);
     // 보관된 저장소
     expect(await page("old")).toContain("저장소가 보관됐어요");
     // 확인할 것이 없으면 줄을 지어내지 않고 「확인하지 않은 것」만

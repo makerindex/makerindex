@@ -21,8 +21,10 @@ export interface ChecksData {
     version: string | null;
     /** npm: 설치할 때 자동으로 도는 스크립트 글(없으면 null) */
     install_script?: string | null;
-    /** npm: 배포본에 출처 증명(provenance)이 붙어 있나 */
+    /** 배포본에 출처 증명이 붙어 있나(npm provenance, PyPI attestations) */
     provenance?: boolean;
+    /** PyPI: 지금 버전이 소스 꾸러미(sdist)뿐이고 미리 만든 꾸러미(wheel)가 없나. 그러면 설치할 때 빌드 코드가 돈다 */
+    source_only?: boolean;
   };
   osv?: {
     /** 「악성」 신고 기록(MAL-) */
@@ -47,6 +49,7 @@ export type FactKey =
   | "no_known_records"
   | "runs_script_on_install"
   | "has_provenance"
+  | "builds_from_source"
   | "github_repo"
   | "tool_descriptions_changed"
   | "tool_descriptions_unchanged"
@@ -100,6 +103,7 @@ const DOES_NOT_MEAN: Partial<Record<FactKey, string>> = {
   no_known_records: "Nobody has reported a problem yet. It is not proof that the package is safe.",
   runs_script_on_install: "Install scripts are common and not a sign of a bad tool. It does mean code runs on the machine as soon as the package is installed.",
   has_provenance: "It shows where the package was built. It does not mean the code has no malicious parts.",
+  builds_from_source: "Many Python packages ship only source and are fine. It does mean the package's build code runs on the machine during installation.",
   tool_descriptions_changed: "Descriptions also change when features are added. It only means the text an AI reads is different from before.",
 };
 
@@ -164,6 +168,14 @@ export function beforeInstallOf(tool: ToolForChecks, row: ChecksRow | null): Bef
     if (pkg.registry === "npm" && pkg.version) {
       if (pkg.install_script) {
         facts.push({ fact: "runs_script_on_install", source: reg, checked_at: at, url: packageUrl(pkg), does_not_mean: DOES_NOT_MEAN.runs_script_on_install, script: pkg.install_script, package: label, version: pkg.version });
+      }
+      if (pkg.provenance) {
+        facts.push({ fact: "has_provenance", source: reg, checked_at: at, url: packageUrl(pkg), does_not_mean: DOES_NOT_MEAN.has_provenance, package: label, version: pkg.version });
+      }
+    }
+    if (pkg.registry === "pypi" && pkg.version) {
+      if (pkg.source_only) {
+        facts.push({ fact: "builds_from_source", source: reg, checked_at: at, url: packageUrl(pkg), does_not_mean: DOES_NOT_MEAN.builds_from_source, package: label, version: pkg.version });
       }
       if (pkg.provenance) {
         facts.push({ fact: "has_provenance", source: reg, checked_at: at, url: packageUrl(pkg), does_not_mean: DOES_NOT_MEAN.has_provenance, package: label, version: pkg.version });

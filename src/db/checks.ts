@@ -3,7 +3,8 @@
 // - GitHub: 저장소·계정을 만든 날, 보관 여부, 공개된 보안 권고 수
 // - 패키지: 설치 줄에 적힌 것. 없으면 저장소의 package.json·pyproject.toml에서 이름을 읽고, 레지스트리가 같은 저장소를 가리킬 때만 쓴다
 //   (이름만 같은 남의 패키지 기록을 붙이지 않게)
-// - npm: 지금 버전의 설치 스크립트·출처 증명. OSV: 지금 버전에 걸린 악성·취약점 신고 기록
+// - npm: 지금 버전의 설치 스크립트·출처 증명. PyPI(12/12 대표 결정): 지금 버전이 소스 꾸러미뿐인지(받으면 빌드 코드가 돎)·파일 증명(attestations)
+// - OSV: 지금 버전에 걸린 악성·취약점 신고 기록
 // 「악성」 신고 기록이 있으면 경고 표시(malware_record)를 붙이고 관리자 신고 대기함에 올린다. 관리자가 정한 표시는 덮어쓰지 않는다.
 // 바깥에서 받은 글은 실행하지 않고, 짧게 잘라 사실로만 싣는다. 점수·순서에는 쓰지 않는다.
 import { RECORD_TOPIC, cautionTopics } from "../lib/cautions";
@@ -79,13 +80,28 @@ async function npmLatest(fetcher: Fetcher, name: string): Promise<{ version: str
   };
 }
 
-async function pypiLatest(fetcher: Fetcher, name: string): Promise<{ version: string | null; repos: string[] } | "fail"> {
+type PypiLatest = { version: string | null; repos: string[]; source_only: boolean; provenance: boolean };
+
+/** PyPI 지금 버전. 파일 목록(urls)으로 「소스 꾸러미뿐」을, simple API의 파일별 provenance로 증명을 본다(PEP 740) */
+async function pypiLatest(fetcher: Fetcher, name: string): Promise<PypiLatest | "fail"> {
   const r = await get(fetcher, `https://pypi.org/pypi/${encodeURIComponent(name)}/json`);
-  if (r.status === 404) return { version: null, repos: [] };
-  const info = (r.body as { info?: { version?: unknown; home_page?: unknown; project_urls?: unknown } } | null)?.info;
+  if (r.status === 404) return { version: null, repos: [], source_only: false, provenance: false };
+  const b = r.body as { info?: { version?: unknown; home_page?: unknown; project_urls?: unknown }; urls?: unknown } | null;
+  const info = b?.info;
   if (r.status !== 200 || !info || typeof info.version !== "string") return "fail";
   const urls = [info.home_page, ...(info.project_urls && typeof info.project_urls === "object" ? Object.values(info.project_urls as Record<string, unknown>) : [])];
-  return { version: info.version, repos: urls.map((u) => githubRepo(str(u))).filter((x): x is string => x !== null) };
+  const files = (Array.isArray(b?.urls) ? b.urls : []) as { packagetype?: unknown; filename?: unknown }[];
+  const types = files.map((f) => str(f?.packagetype));
+  const source_only = types.includes("sdist") && !types.includes("bdist_wheel");
+  // 증명은 파일마다 붙는다. 지금 버전 파일 중 하나라도 붙어 있으면 「있음」. 못 읽으면 없는 것으로(사실을 지어내지 않게)
+  let provenance = false;
+  const names = new Set(files.map((f) => str(f?.filename)).filter((x): x is string => x !== null));
+  if (names.size) {
+    const simple = await get(fetcher, `https://pypi.org/simple/${encodeURIComponent(name.toLowerCase().replace(/[-_.]+/g, "-"))}/`, { Accept: "application/vnd.pypi.simple.v1+json" }).catch(() => null);
+    const sfiles = simple?.status === 200 ? (simple.body as { files?: unknown } | null)?.files : null;
+    if (Array.isArray(sfiles)) provenance = sfiles.some((f) => { const x = f as { filename?: unknown; provenance?: unknown } | null; return names.has(str(x?.filename) ?? "") && typeof x?.provenance === "string"; });
+  }
+  return { version: info.version, repos: urls.map((u) => githubRepo(str(u))).filter((x): x is string => x !== null), source_only, provenance };
 }
 
 /** 저장소에서 패키지 이름을 읽고, 레지스트리가 같은 저장소를 가리킬 때만 돌려준다 */
@@ -109,7 +125,7 @@ async function packageFromRepo(fetcher: Fetcher, repo: string): Promise<Pkg | nu
   if (!name || !PYPI_NAME.test(name)) return null;
   const latest = await pypiLatest(fetcher, name);
   if (latest === "fail") return "fail";
-  return latest.version && latest.repos.some(same) ? { registry: "pypi", name, from: "repo", version: latest.version } : null;
+  return latest.version && latest.repos.some(same) ? { registry: "pypi", name, from: "repo", version: latest.version, source_only: latest.source_only, provenance: latest.provenance } : null;
 }
 
 async function packageFromInstall(fetcher: Fetcher, p: PackageRef): Promise<Pkg | "fail"> {
@@ -120,7 +136,7 @@ async function packageFromInstall(fetcher: Fetcher, p: PackageRef): Promise<Pkg 
   }
   const latest = await pypiLatest(fetcher, p.name);
   if (latest === "fail") return "fail";
-  return { registry: "pypi", name: p.name, from: "install", version: latest.version };
+  return { registry: "pypi", name: p.name, from: "install", version: latest.version, source_only: latest.source_only, provenance: latest.provenance };
 }
 
 /** OSV: 지금 버전에 걸린 기록. 버전을 모르면(레지스트리에서 내려감) 「악성」 기록만 본다 */
