@@ -13,7 +13,7 @@ import { recordEmptySearch } from "../db/stats";
 import { callSource, isSelfTest, recordUsage } from "../db/usage";
 import { PERIODS, QUERY_MIN, ownerTool, parsePeriod, toolStats } from "../db/stats";
 import { utcDay } from "../lib/time";
-import { VERIFY_METHODS, type VerifyFailure, type VerifyMethod, dnsName, findVerifyTool, githubRepoOf, runVerification, siteHost, tokenLine, verificationToken, verifyState, wellKnownUrl } from "../db/verify";
+import { CHECK_METHODS, type CheckMethod, REPO_FILE_PATH, type VerifyFailure, dnsName, metaTag, findVerifyTool, githubRepoOf, runVerification, siteHost, tokenLine, verificationToken, verifyState, wellKnownUrl } from "../db/verify";
 import { REPORT_KINDS, createReport, senderKeyFor } from "../db/reports";
 import { NOT_LISTED, lookupByAddress } from "../db/lookup";
 
@@ -262,6 +262,8 @@ const VERIFY_MESSAGE: Record<VerifyFailure, string> = {
   file_unreachable: "Could not reach the tool's site. Try again in a few minutes.",
   dns_no_record: "The TXT record was not found yet. DNS changes can take minutes to hours.",
   dns_unavailable: "Could not check DNS. Try again in a few minutes.",
+  meta_missing: "The meta tag was not found in the <head> of the site's home page.",
+  repo_file_missing: "The verification file was not found in the repository's default branch.",
 };
 
 api.post("/tools/:slug/verify", async (c) => {
@@ -295,9 +297,15 @@ api.post("/tools/:slug/verify", async (c) => {
       claim: state === "claim",
       expires_at,
       methods: {
-        ...(repo ? { github_repo: { repository: `${repo.owner}/${repo.repo}`, how: "Works when the owner's GitHub account owns this repository. Send {\"method\":\"github_repo\"}." } } : {}),
+        ...(repo
+          ? {
+              github_repo: { repository: `${repo.owner}/${repo.repo}`, how: "Works when the owner's GitHub account owns this repository. Send {\"method\":\"github_repo\"}." },
+              repo_file: { repository: `${repo.owner}/${repo.repo}`, path: REPO_FILE_PATH, content: tokenLine(token), how: "Commit this one line to this file on the default branch (organization repositories too), then send {\"method\":\"repo_file\"}." },
+            }
+          : {}),
         ...(host
           ? {
+              meta_tag: { page_url: `https://${host}/`, tag: metaTag(token), how: "Put this tag in the <head> of the home page, then send {\"method\":\"meta_tag\"}." },
               well_known_file: { file_url: wellKnownUrl(host), content: tokenLine(token), how: "Put this one line in the file, then send {\"method\":\"well_known_file\"}." },
               dns: { name: dnsName(host), type: "TXT", value: tokenLine(token), how: "Add this TXT record, then send {\"method\":\"dns\"}." },
             }
@@ -305,8 +313,8 @@ api.post("/tools/:slug/verify", async (c) => {
       },
     });
   }
-  if (!(VERIFY_METHODS as readonly unknown[]).includes(method)) return apiError(c, 400, "invalid_method", `method must be one of: ${VERIFY_METHODS.join(", ")}`);
-  const r = await runVerification(c.env.DB, c.env, a.ctx.owner, slug, method as VerifyMethod);
+  if (!(CHECK_METHODS as readonly unknown[]).includes(method)) return apiError(c, 400, "invalid_method", `method must be one of: ${CHECK_METHODS.join(", ")}`);
+  const r = await runVerification(c.env.DB, c.env, a.ctx.owner, slug, method as CheckMethod);
   if (!r.ok) {
     const status = r.code === "not_found" ? 404 : r.code === "verified_other" || r.code === "already_verified" ? 409 : r.code === "too_many_checks" ? 429 : r.code.endsWith("unavailable") || r.code === "file_unreachable" ? 503 : 422;
     return apiError(c, status as ContentfulStatusCode, r.code, VERIFY_MESSAGE[r.code] + (r.detail ? ` (${r.detail})` : ""));

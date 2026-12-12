@@ -14,6 +14,7 @@ const TEXT = {
   title: "You built a tool with AI. Where do you post it so people find it?",
   dek: "A short, honest checklist for makers who built an app, script or MCP server with Claude, ChatGPT or another AI, and now want people (and their AI assistants) to find it.",
   shortH: "Short answer",
+  desc: "Where to post a tool you built with AI: your own page first, then lasting listings (MakerIndex, so AI assistants find it), then Show HN, Product Hunt or Reddit.",
   short: "Give it a clear page of its own first. Then list it where it stays findable (directories and registries, including MakerIndex so AI assistants can find it), and only then post it where people gather on one day (Show HN, Product Hunt, Reddit). One-day launches fade; listings and your own page keep working.",
   orderH: "A good order",
   orderP: "Each step makes the next one work better.",
@@ -64,6 +65,7 @@ const TEXT = {
   title: "AI로 도구를 만들었어요. 어디에 올려야 사람들이 찾을까요?",
   dek: "Claude·ChatGPT 같은 AI로 앱·스크립트·MCP 서버를 만든 사람이, 사람들(그리고 그들이 쓰는 AI)에게 찾아지게 하는 짧고 솔직한 점검표예요.",
   shortH: "짧은 답",
+  desc: "AI로 만든 도구, 어디에 올릴까: 먼저 내 페이지, 그다음 오래 남는 목록(AI가 찾는 MakerIndex 포함), 마지막으로 Show HN·Product Hunt·Reddit에 하루 알리기.",
   short: "먼저 도구만의 분명한 페이지를 만들고, 오래 남는 곳(검색 엔진, 디렉터리·레지스트리, 그리고 AI가 찾을 수 있게 MakerIndex)에 올린 다음, 사람들이 모이는 곳(Show HN·Product Hunt·Reddit)에 하루 날을 잡아 알리세요. 하루짜리 출시는 금방 지나가지만, 목록과 내 페이지는 계속 일해요.",
   orderH: "이 순서가 좋아요",
   orderP: "앞 단계가 다음 단계를 더 잘 되게 해요.",
@@ -113,6 +115,7 @@ const TEXT = {
 
 const MORE = { en: "How we measured this", ko: "이 숫자를 잰 실험" };
 const COPIED = { en: "Copied", ko: "복사됨" };
+const CHECK_LINK = { en: "Check whether AI assistants can read your page →", ko: "AI가 내 페이지를 읽을 수 있는지 점검하기 →" };
 
 export function launchPage(o: { lang: Lang; baseUrl: string }) {
   const x = TEXT[o.lang];
@@ -145,6 +148,7 @@ export function launchPage(o: { lang: Lang; baseUrl: string }) {
 <h2>${x.aiH}</h2>
 <p>${x.aiP}</p>
 <ul>${x.ai.map((s) => html`<li>${s}</li>`)}</ul>
+<p><a href="${pathFor(o.lang, "/makers/check")}">${CHECK_LINK[o.lang]}</a></p>
 
 <section class="card-dark" aria-labelledby="h-ask">
 <h2 id="h-ask" style="margin-top:0">${x.askH}</h2>
@@ -165,7 +169,7 @@ ${x.faq.map(([q, a]) => html`<div class="qa"><h3>${q}</h3><p>${a}</p></div>`)}
     path: LAUNCH_PATH,
     baseUrl: o.baseUrl,
     title: `${x.title} · MakerIndex`,
-    description: x.short,
+    description: x.desc,
     nav: "makers",
     body,
     jsonLd: {

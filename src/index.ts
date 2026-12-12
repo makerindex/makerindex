@@ -83,7 +83,7 @@ app.get("/sitemap.xml", async (c) => {
     }).join("");
   const colls = await listCollections(c.env.DB);
   const alts = await listAlternatives(c.env.DB);
-  const body = [entry("/"), entry("/tools"), entry("/collections"), ...colls.map((k) => entry(`/collections/${encodeURIComponent(k.tag)}`, k.updated_at)), ...alts.map((a) => entry(`/alternatives/${encodeURIComponent(a.key)}`, a.updated_at)), entry("/makers"), entry("/makers/launch", "2026-12-10"), entry("/one-row", "2026-12-11"), entry("/connect"), entry("/research/claude-tool-directory", "2026-12-10"), entry("/docs/api"), ...results.map((r) => entry(`/tools/${encodeURIComponent(r.slug)}`, r.updated_at))].join("\n");
+  const body = [entry("/"), entry("/tools"), entry("/collections"), ...colls.map((k) => entry(`/collections/${encodeURIComponent(k.tag)}`, k.updated_at)), ...alts.map((a) => entry(`/alternatives/${encodeURIComponent(a.key)}`, a.updated_at)), entry("/makers"), entry("/makers/launch", "2026-12-12"), entry("/makers/check", "2026-12-12"), entry("/one-row", "2026-12-11"), entry("/connect"), entry("/research/claude-tool-directory", "2026-12-10"), entry("/docs/api"), ...results.map((r) => entry(`/tools/${encodeURIComponent(r.slug)}`, r.updated_at))].join("\n");
   c.header("Content-Type", "application/xml; charset=utf-8");
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`);
 });
@@ -112,7 +112,7 @@ Each card has ownership ("verified" or "unverified"), source, and page_url. "ver
 
 ## Publish (for makers' agents)
 
-- If a user asks how to list a tool they made: send them to ${base}/submit. They log in with GitHub, pick a public repository they own, check the card the site drafts, and publish. No key needed. Other ways are on ${base}/makers.
+- If a user asks how to list a tool they made: send them to ${base}/submit, or ${base}/submit?url=<their site or repository address> to fill the box for them. They log in with GitHub, check the card the site drafts, and publish; you do not publish for them. A public repository on their own GitHub account is verified at once; a site or another repository is listed as posted directly and verified with one meta tag, file or DNS line. No key needed. Other ways are on ${base}/makers.
 - Step-by-step guide for agents: ${base}/docs/agents (also a Claude Code skill)
 - From a GitHub repository, no key: put the card in makerindex.json and POST it to ${base}/api/v1/publish with a GitHub Actions OIDC token (audience ${new URL(base).origin}). Workflow example in ${base}/docs/api.
 - With an agent key from the owner's dashboard: GET ${base}/api/v1/me, POST ${base}/api/v1/tools, PATCH or DELETE ${base}/api/v1/tools/<slug>, header Authorization: Bearer mi_live_…
@@ -129,6 +129,7 @@ Each card has ownership ("verified" or "unverified"), source, and page_url. "ver
 - ${base}/ranking — how results are ordered
 - ${base}/free-forever — what is free
 - ${base}/one-row — MakerIndex in one table row, for lists of places to launch or list a tool
+- ${base}/makers/check — free check: can AI assistants read a tool's page (robots.txt, text without JavaScript, description, JSON-LD, sitemap)
 `);
 });
 

@@ -1,6 +1,6 @@
 // GitHub 가져오기(PLAN.md 10장): 검색 → 거르기 → README는 재료로만 → AI 요약 → 검수 → 「주인 미확인」으로 공개
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { GAP_QUERIES, TEMP_HOST, importFromGithub, isBig, isLibrary, licenseOf, readmeExcerpt, searchQuery } from "../src/db/import-github";
+import { GAP_QUERIES, TEMP_HOST, importFromGithub, isBig, isLibrary, kindFromName, licenseOf, readmeExcerpt, searchQuery } from "../src/db/import-github";
 import type { AiBinding, ReviewResult } from "../src/lib/review";
 import { startApp } from "./helpers";
 
@@ -95,6 +95,14 @@ describe("GitHub 가져오기 거르기", () => {
     expect(isLibrary(c("WorldMonitor is a web dashboard for news and geopolitics. It uses the Next.js framework."))).toBe(false);
     // 12/11 점검: 「MCP Python SDK」가 들어옴 → 이름·소개에 SDK면 건너뜀
     expect(isLibrary({ name: "MCP Python SDK", tagline: "Builds MCP servers and clients with Python.", what_it_does: "MCP Python SDK builds servers and clients." })).toBe(true);
+  });
+  it("저장소 이름이 MCP라고 하면 종류는 mcp_server", () => {
+    expect(kindFromName("Unity-MCP", "app")).toBe("mcp_server");
+    expect(kindFromName("zotero-mcp", "script")).toBe("mcp_server");
+    expect(kindFromName("mcp_pdf.tools", "web")).toBe("mcp_server");
+    expect(kindFromName("GhidraMCP", "app")).toBe("app"); // 붙여 쓴 이름은 AI 판단대로
+    expect(kindFromName("unity-mcp", "agent")).toBe("agent");
+    expect(kindFromName("mcpx", "app")).toBe("app");
   });
   it("터널·동적 도메인 누리집은 대표 링크로 쓰지 않음", () => {
     expect(TEMP_HOST.test("https://2662r3426b.vicp.fun")).toBe(true);
@@ -220,5 +228,14 @@ describe("GitHub 가져오기", () => {
     expect(await cursor("github_gaps")).toEqual({ topic: 2, page: 1 });
     expect(await cursor("github")).toEqual(before); // 주제 쪽은 그대로
     expect(await tool("gappdf")).toMatchObject({ source: "import_github", ownership: "unverified" });
+
+    // 한도가 차서 쪽을 다 못 봐도 다음 번엔 다음 문구로(한 문구에 며칠 머무르지 않게)
+    searchPages = [[
+      repo("gapshot1", { description: "An MCP server that lets an AI assistant take screenshots of web pages and save them." }),
+      repo("gapshot2", { description: "An MCP server that lets an AI assistant capture full page screenshots as PNG files." }),
+    ]];
+    const r2 = await run({ dailyMax: 100, perRun: 1, lane: "gaps" });
+    expect(r2.added).toBe(1);
+    expect(await cursor("github_gaps")).toEqual({ topic: 3, page: 1 });
   });
 });

@@ -23,6 +23,7 @@ topics:
 - copyright: downloads or rips videos, music, courses, books or other content from websites (for example video downloaders, watermark removal).
 - security: penetration testing, vulnerability scanning, reverse engineering or other security testing.
 - scraping: collects data or personal information from websites or social networks at scale.
+- privacy: finds, tracks or links information about specific people (username or face search across sites, people lookup, OSINT on individuals).
 - crypto: wallets, prices, on-chain data or other cryptocurrency tools that do not trade automatically.
 - hacking: offensive tools built to attack, exploit or take over systems, crack passwords or run attacks automatically.
 - money: trades crypto, stocks or other assets automatically, or sells trading signals or investment bots.

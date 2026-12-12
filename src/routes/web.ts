@@ -23,6 +23,8 @@ import { oneRowPage } from "../views/one-row";
 import { toolPage } from "../views/tool";
 import { RESEARCH_DATA_PATH, RESEARCH_PATH, researchPage } from "../views/research";
 import { LAUNCH_PATH, launchPage } from "../views/launch";
+import { CHECK_PATH, findCheckPage } from "../views/find-check";
+import { checkAddressInput, runFindCheck, takeCheckQuota } from "../db/find-check";
 import researchData from "../data/research-claude-tool-directory.json";
 
 type App = Hono<{ Bindings: Env }>;
@@ -137,6 +139,22 @@ function registerPages(app: App, lang: Lang) {
   });
   app.get(p("/makers"), (c) => c.html(makersPage({ lang, baseUrl: base(c) })));
   app.get(p(LAUNCH_PATH), (c) => c.html(launchPage({ lang, baseUrl: base(c) })));
+  // AI가 내 도구를 찾을 수 있을까? 점검(12/12 확정). 주소·결과는 저장하지 않고, 같은 곳에서 1분 10번·하루 50번까지
+  app.get(p(CHECK_PATH), (c) => c.html(findCheckPage({ lang, baseUrl: base(c) })));
+  app.post(p(CHECK_PATH), async (c) => {
+    const form = (await c.req.parseBody()) as Record<string, unknown>;
+    const input = typeof form.url === "string" ? form.url.trim().slice(0, 2000) : "";
+    const url = checkAddressInput(input);
+    if (!url) return c.html(findCheckPage({ lang, baseUrl: base(c), input, error: "bad_url" }), 400);
+    const over = await takeCheckQuota(c.env.DB, c.req.header("cf-connecting-ip"));
+    if (over) return c.html(findCheckPage({ lang, baseUrl: base(c), input, error: over === "minute" ? "too_many_minute" : "too_many_day" }), 429);
+    // Worker는 자기 도메인을 바깥으로 다시 부를 수 없다(522): 우리 주소는 안에서 바로 연다
+    const own = new URL(base(c)).host;
+    const fetcher = (u: string, init?: RequestInit) => (new URL(u).host === own ? Promise.resolve(app.fetch(new Request(u, init), c.env, c.executionCtx)) : fetch(u, init));
+    const result = await runFindCheck(c.env.DB, url, { fetcher });
+    c.header("Cache-Control", "no-store");
+    return c.html(findCheckPage({ lang, baseUrl: base(c), input: url, result }));
+  });
   app.get(p("/connect"), (c) => c.html(connectPage({ lang, baseUrl: base(c) })));
   app.get(p("/docs/api"), (c) => c.html(docsApiPage({ lang, baseUrl: base(c) })));
   // AI가 읽는 올리기 안내서(마크다운, 영어). 스킬과 같은 내용

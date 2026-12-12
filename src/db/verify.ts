@@ -1,4 +1,7 @@
-// 주인 증명·넘겨받기(PLAN.md 4·9장). 방법 셋: GitHub 저장소 주인 / 사이트의 확인 파일 / 도메인 TXT 기록.
+// 주인 증명·넘겨받기(PLAN.md 4·9장). 방법: GitHub 저장소 주인 / 사이트의 확인 파일 / 도메인 TXT 기록
+// + 12/12 더함(시안 design/mockup-v1/SubmitDoor.dc.html): 홈페이지 메타 태그 / 저장소의 확인 파일(단체 저장소용).
+// 표(tools.verify_method·verifications.method)의 CHECK는 세 이름만 받으므로 새 둘은 갈래 이름으로 적는다:
+// 메타 태그 → well_known_file(사이트에서 확인), 저장소 파일 → github_repo(저장소로 확인). 실제 방법은 activity_log에 남긴다.
 // 확인되면 도구가 이 주인 것이 되고(넘겨받기) 「주인 확인됨」이 붙는다.
 import type { Env } from "../env";
 import { randomToken } from "../lib/crypto";
@@ -9,6 +12,13 @@ import { takeQuota } from "./publish";
 
 export const VERIFY_METHODS = ["github_repo", "well_known_file", "dns"] as const;
 export type VerifyMethod = (typeof VERIFY_METHODS)[number];
+/** 사람이 고르는 확인 방법(표에 적는 이름은 storedMethod) */
+export const CHECK_METHODS = ["github_repo", "meta_tag", "repo_file", "well_known_file", "dns"] as const;
+export type CheckMethod = (typeof CHECK_METHODS)[number];
+export const storedMethod = (m: CheckMethod): VerifyMethod => (m === "meta_tag" ? "well_known_file" : m === "repo_file" ? "github_repo" : m);
+/** 저장소에 두는 확인 파일의 경로(사이트 확인 파일과 같은 이름) */
+export const REPO_FILE_PATH = ".well-known/makerindex.txt";
+export const metaTag = (token: string) => `<meta name="makerindex-verify" content="${token}">`;
 export const TOKEN_DAYS = 7;
 const CHECKS_PER_DAY = 30; // 주인 한 명이 하루에 누를 수 있는 확인 횟수(남의 사이트를 두드리는 데 쓰이지 않게)
 const FETCH_TIMEOUT_MS = 6000;
@@ -100,7 +110,9 @@ export type VerifyFailure =
   | "file_no_token"
   | "file_unreachable"
   | "dns_no_record"
-  | "dns_unavailable";
+  | "dns_unavailable"
+  | "meta_missing"
+  | "repo_file_missing";
 
 export type VerifyResult = { ok: true; claimed: boolean; method: VerifyMethod } | { ok: false; code: VerifyFailure; detail?: string };
 
@@ -146,6 +158,55 @@ async function checkFile(host: string, token: string): Promise<VerifyResult | nu
   return found ? null : { ok: false, code: "file_no_token" };
 }
 
+/** 홈페이지(https://host/)의 <head>에 <meta name="makerindex-verify" content="확인 문자">. 다른 사이트로 넘어가면 인정하지 않는다 */
+async function checkMeta(host: string, token: string): Promise<VerifyResult | null> {
+  const home = `https://${host}/`;
+  let res: Response;
+  try {
+    res = await fetch(home, { headers: { "User-Agent": "MakerIndex", Accept: "text/html" }, redirect: "follow", signal: timeout() });
+  } catch {
+    return { ok: false, code: "file_unreachable" };
+  }
+  const finalHost = (() => {
+    try {
+      return new URL(res.url || home).hostname.toLowerCase();
+    } catch {
+      return "";
+    }
+  })();
+  if (finalHost.replace(/^www\./, "") !== host.replace(/^www\./, "")) return { ok: false, code: "meta_missing", detail: "redirected to another site" };
+  if (!res.ok) return { ok: false, code: "meta_missing", detail: `HTTP ${res.status}` };
+  return hasMetaToken((await res.text()).slice(0, 512 * 1024), token) ? null : { ok: false, code: "meta_missing" };
+}
+
+/** 문서 안에 확인 메타 태그가 있는가(속성 순서·따옴표는 자유, 값은 확인 문자나 makerindex-verify=확인 문자) */
+export function hasMetaToken(doc: string, token: string): boolean {
+  for (const tag of doc.match(/<meta\b[^>]*>/gi) ?? []) {
+    const name = /\bname\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1]?.toLowerCase();
+    if (name !== "makerindex-verify") continue;
+    const content = (/\bcontent\s*=\s*"([^"]*)"/i.exec(tag) ?? /\bcontent\s*=\s*'([^']*)'/i.exec(tag) ?? /\bcontent\s*=\s*([^\s>"']+)/i.exec(tag))?.[1]?.trim();
+    if (content === token || content === tokenLine(token)) return true;
+  }
+  return false;
+}
+
+/** 저장소 기본 브랜치의 .well-known/makerindex.txt에 확인 문자 줄. 공개 저장소만 읽힌다(단체 저장소도 됨) */
+async function checkRepoFile(repo: { owner: string; repo: string }, token: string): Promise<VerifyResult | null> {
+  let res: Response;
+  try {
+    res = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/HEAD/${REPO_FILE_PATH}`, {
+      headers: { "User-Agent": "MakerIndex" },
+      signal: timeout(),
+    });
+  } catch {
+    return { ok: false, code: "github_unavailable" };
+  }
+  if (res.status === 404) return { ok: false, code: "repo_file_missing" };
+  if (!res.ok) return { ok: false, code: "github_unavailable", detail: `HTTP ${res.status}` };
+  const text = (await res.text()).slice(0, 4096);
+  return text.split(/\r?\n/).some((line) => line.trim() === tokenLine(token)) ? null : { ok: false, code: "file_no_token" };
+}
+
 async function checkDns(host: string, token: string): Promise<VerifyResult | null> {
   let res: Response;
   try {
@@ -164,7 +225,8 @@ async function checkDns(host: string, token: string): Promise<VerifyResult | nul
 }
 
 /** 확인하기 단추. 통과하면 도구를 이 주인 것으로 하고 「주인 확인됨」을 붙인다 */
-export async function runVerification(db: D1Database, env: Env, owner: Owner, slug: string, method: VerifyMethod): Promise<VerifyResult> {
+export async function runVerification(db: D1Database, env: Env, owner: Owner, slug: string, via: CheckMethod): Promise<VerifyResult> {
+  const method = storedMethod(via);
   const tool = await findVerifyTool(db, slug);
   if (!tool) return { ok: false, code: "not_found" };
   const state = verifyState(tool, owner.id);
@@ -173,16 +235,22 @@ export async function runVerification(db: D1Database, env: Env, owner: Owner, sl
   if (!(await takeQuota(db, "repo_quota", "key", `verify:${owner.id}`, CHECKS_PER_DAY))) return { ok: false, code: "too_many_checks" };
 
   let failed: VerifyResult | null;
-  if (method === "github_repo") {
+  if (via === "github_repo" || via === "repo_file") {
     const repo = githubRepoOf(tool);
     if (!repo) return { ok: false, code: "no_github_repo" };
-    const gh = await db.prepare("SELECT github_id FROM owners WHERE id = ?").bind(owner.id).first<{ github_id: string | null }>();
-    failed = await checkGithub(env, gh?.github_id ?? null, repo);
+    if (via === "repo_file") {
+      const { token } = await verificationToken(db, owner.id, tool.id);
+      failed = await checkRepoFile(repo, token);
+      await db.prepare("UPDATE verifications SET checked_at = ? WHERE owner_id = ? AND tool_id = ? AND token = ?").bind(nowIso(), owner.id, tool.id, token).run();
+    } else {
+      const gh = await db.prepare("SELECT github_id FROM owners WHERE id = ?").bind(owner.id).first<{ github_id: string | null }>();
+      failed = await checkGithub(env, gh?.github_id ?? null, repo);
+    }
   } else {
     const host = siteHost(tool.url);
     if (!host) return { ok: false, code: "bad_host" };
     const { token } = await verificationToken(db, owner.id, tool.id);
-    failed = method === "dns" ? await checkDns(host, token) : await checkFile(host, token);
+    failed = via === "dns" ? await checkDns(host, token) : via === "meta_tag" ? await checkMeta(host, token) : await checkFile(host, token);
     await db.prepare("UPDATE verifications SET checked_at = ? WHERE owner_id = ? AND tool_id = ? AND token = ?").bind(nowIso(), owner.id, tool.id, token).run();
   }
   if (failed) return failed;
@@ -204,9 +272,9 @@ export async function runVerification(db: D1Database, env: Env, owner: Owner, sl
     // 전 주인의 에이전트가 올려 둔 고침은 새 주인이 볼 일이 아니다
     ...(claimed ? [db.prepare("UPDATE tool_revisions SET state = 'rejected' WHERE tool_id = ? AND state = 'pending'").bind(tool.id)] : []),
   ]);
-  await logActivity(db, { actorType: "owner", actorId: owner.id, ownerId: owner.id, action: claimed ? "tool.claim" : "tool.verify", targetType: "tool", targetId: tool.id, detail: { method } });
+  await logActivity(db, { actorType: "owner", actorId: owner.id, ownerId: owner.id, action: claimed ? "tool.claim" : "tool.verify", targetType: "tool", targetId: tool.id, detail: { method, via } });
   if (claimed && before) {
-    await logActivity(db, { actorType: "system", actorId: null, ownerId: before, action: "tool.claimed_away", targetType: "tool", targetId: tool.id, detail: { method } });
+    await logActivity(db, { actorType: "system", actorId: null, ownerId: before, action: "tool.claimed_away", targetType: "tool", targetId: tool.id, detail: { method, via } });
   }
   return { ok: true, claimed, method };
 }

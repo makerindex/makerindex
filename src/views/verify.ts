@@ -1,7 +1,7 @@
 // 주인 증명·넘겨받기(/dashboard/tools/{slug}/verify, /claim/{slug}에서 옴) — 확정 시안 design/mockup-v1/Verify.dc.html
 import { html } from "hono/html";
 import type { Owner } from "../db/owners";
-import { type VerifyFailure, type VerifyMethod, type VerifyState, type VerifyTool, dnsName, tokenLine, wellKnownUrl } from "../db/verify";
+import { type CheckMethod, REPO_FILE_PATH, type VerifyFailure, type VerifyState, type VerifyTool, dnsName, metaTag, tokenLine, wellKnownUrl } from "../db/verify";
 import { type Lang, pathFor } from "../i18n";
 import { ownerBarFor, withSubject } from "./dashboard";
 import { page } from "./layout";
@@ -13,7 +13,8 @@ const C = {
     crumbClaim: "Claim",
     titleVerify: (n: string) => `Verify ownership of ${n}`,
     titleClaim: (n: string) => `Claim ${n}`,
-    leadVerify: "Show that you made this tool. Any one of the three ways below is enough.",
+    leadVerify: "Show that you made this tool. Any one of the ways below is enough.",
+    posted: (n: string) => `${n} is published. One line left to show it is yours (within 7 days; you can come back any time).`,
     leadClaim: "This card was listed by someone else or imported from a public list and summarized by AI. Once we confirm you made it, it becomes yours and your AI can keep it up to date.",
     otherH: "Someone else already verified this tool",
     otherP: "If it is yours and was listed by mistake, send a takedown request.",
@@ -41,7 +42,18 @@ const C = {
       file_unreachable: "We could not reach the site. Try again in a few minutes.",
       dns_no_record: "The TXT record is not visible yet. DNS changes can take minutes to hours.",
       dns_unavailable: "DNS could not be checked. Try again in a few minutes.",
+      meta_missing: "We opened the home page but the tag was not in it. Save and publish the site, wait a few minutes, then try again.",
+      repo_file_missing: "The file is not on the repository's default branch yet. Commit it there, then try again.",
     } as Record<VerifyFailure, string | ((url: string) => string)>,
+    metaH: "Add one tag to your home page",
+    metaP: (host: string) => html`Paste this into the <code>&lt;head&gt;</code> of <strong>https://${host}/</strong>. Site builders without DNS access usually have a “custom code (head)” box for it. Google's site check works the same way.`,
+    metaBtn: "I added it, check",
+    copy: "Copy",
+    metaAi: (host: string, tag: string) => `Please add this tag inside the <head> of the home page of https://${host}/ and publish:\n${tag}\nIt proves to MakerIndex that I own the site.`,
+    repoFileH: "Add a file to the repository",
+    repoFileP: (repo: string) => html`On GitHub, open <strong>github.com/${repo}</strong> → Add file → Create new file. Name it <code>${REPO_FILE_PATH}</code>, put the one line inside and commit it to the default branch. Organization repositories work too.`,
+    repoFileBtn: "Check the repository",
+    moreH: "Other ways: a file on your site, or DNS",
     ghH: "Verify with GitHub",
     easiest: "Easiest",
     ghP: (repo: string, login: string) => html`Done right away when the repository in the card, <strong>github.com/${repo}</strong>, belongs to the GitHub account you are signed in with (<strong>${login}</strong>).`,
@@ -71,7 +83,8 @@ const C = {
     crumbClaim: "넘겨받기",
     titleVerify: (n: string) => `${n} 주인 증명`,
     titleClaim: (n: string) => `${n} 넘겨받기`,
-    leadVerify: "이 도구를 만든 사람이라는 것을 확인해요. 아래 셋 중 하나만 하면 돼요.",
+    leadVerify: "이 도구를 만든 사람이라는 것을 확인해요. 아래 방법 중 하나만 하면 돼요.",
+    posted: (n: string) => `${withSubject(n)} 공개됐어요. 이제 내 것이라는 확인 한 줄만 남았어요(7일 안에, 언제든 다시 와도 돼요).`,
     leadClaim: "이 도구는 다른 사람이 올렸거나 공개 목록에서 가져와 AI가 요약한 카드예요. 만든 사람이라는 것만 확인되면 내 도구가 되고, 그 뒤로는 내 AI가 고칠 수 있어요.",
     otherH: "이미 다른 주인이 확인한 도구예요",
     otherP: "내 도구인데 잘못 올라갔다면 내림 요청을 보내 주세요.",
@@ -99,7 +112,18 @@ const C = {
       file_unreachable: "사이트에 닿지 않았어요. 몇 분 뒤 다시 해 주세요.",
       dns_no_record: "TXT 기록이 아직 안 보여요. 반영까지 몇 분~몇 시간 걸릴 수 있어요.",
       dns_unavailable: "DNS를 확인하지 못했어요. 몇 분 뒤 다시 해 주세요.",
+      meta_missing: "첫 페이지를 열었는데 태그가 없었어요. 사이트를 저장·게시하고 몇 분 뒤 다시 눌러 주세요.",
+      repo_file_missing: "저장소 기본 브랜치에 파일이 아직 없어요. 기본 브랜치에 커밋한 뒤 다시 눌러 주세요.",
     } as Record<VerifyFailure, string | ((url: string) => string)>,
+    metaH: "홈페이지에 메타 태그 한 줄",
+    metaP: (host: string) => html`<strong>https://${host}/</strong> 첫 페이지의 <code>&lt;head&gt;</code> 안에 붙여 넣어요. DNS를 못 만지는 노코드·AI 빌더 사이트도 「사용자 정의 코드(head)」 칸에 넣으면 돼요. Google 사이트 확인과 같은 방식이에요.`,
+    metaBtn: "넣었어요, 확인하기",
+    copy: "복사",
+    metaAi: (host: string, tag: string) => `https://${host}/ 첫 페이지의 <head> 안에 아래 태그를 넣고 게시해 줘.\n${tag}\nMakerIndex에 내가 이 사이트 주인이라는 것을 보여 주는 태그야.`,
+    repoFileH: "저장소에 파일 하나",
+    repoFileP: (repo: string) => html`GitHub에서 <strong>github.com/${repo}</strong> → Add file → Create new file. 이름은 <code>${REPO_FILE_PATH}</code>, 내용은 확인 문자 한 줄. 기본 브랜치에 커밋하면 끝. 단체(조직) 저장소도 돼요.`,
+    repoFileBtn: "저장소 확인하기",
+    moreH: "다른 방법: 사이트에 확인 파일 · DNS 한 줄",
     ghH: "GitHub 저장소로 확인",
     easiest: "가장 쉬워요",
     ghP: (repo: string, login: string) => html`카드에 적힌 저장소 <strong>github.com/${repo}</strong>의 주인이 지금 로그인한 GitHub 계정(<strong>${login}</strong>)과 같으면 바로 끝나요.`,
@@ -137,15 +161,17 @@ export interface VerifyPageData {
   result?: { ok: true; claimed: boolean } | { ok: false; code: VerifyFailure; detail?: string };
   /** 처음 들어올 때 넘겨받기였는지(확인 뒤에도 제목을 유지) */
   claim: boolean;
+  /** 웹 등록(주소 한 줄)으로 막 공개한 뒤 넘어왔는지 */
+  posted?: boolean;
 }
 
 export function verifyPage(o: VerifyPageData) {
   const c = C[o.lang];
   const t = o.tool;
   const dash = pathFor(o.lang, "/dashboard");
-  const action = (m: VerifyMethod) => `/dashboard/tools/${t.slug}/verify/${m}`;
+  const action = (m: CheckMethod) => `/dashboard/tools/${t.slug}/verify/${m}`;
   const hl = html`<input type="hidden" name="hl" value="${o.lang}">`;
-  const btn = (m: VerifyMethod, label: string) => html`<form method="post" action="${action(m)}" class="inline">${hl}<input type="hidden" name="claim" value="${o.claim ? "1" : ""}"><button class="btn btn-navy" type="submit">${label}</button></form>`;
+  const btn = (m: CheckMethod, label: string) => html`<form method="post" action="${action(m)}" class="inline">${hl}<input type="hidden" name="claim" value="${o.claim ? "1" : ""}"><button class="btn btn-navy" type="submit">${label}</button></form>`;
   const date = o.token ? new Intl.DateTimeFormat(o.lang === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(o.token.expires_at)) : "";
   const passed = o.result?.ok === true;
 
@@ -161,29 +187,38 @@ export function verifyPage(o: VerifyPageData) {
     const fileUrl = o.host ? wellKnownUrl(o.host) : "";
     const line = o.token ? tokenLine(o.token.token) : "";
     const fail = o.result && !o.result.ok ? c.fail[o.result.code] : null;
+    const tag = o.token ? metaTag(o.token.token) : "";
+    // 순서(12/12 시안): 저장소가 있으면 GitHub 로그인 → 메타 태그 → 저장소 파일, 사이트 파일·DNS는 접어 둠
+    const ways: { h: string; easiest: boolean; body: unknown }[] = [];
+    if (o.repo) ways.push({ h: c.ghH, easiest: true, body: html`<p>${c.ghP(o.repo, o.owner.github_login ?? o.owner.display_name)}</p><div>${btn("github_repo", c.ghBtn)}</div><p class="small mut">${c.ghNote}</p>` });
+    if (o.host)
+      ways.push({
+        h: c.metaH,
+        easiest: true,
+        body: html`<p>${c.metaP(o.host)}</p>
+<div class="codebox">${tag}</div>
+<div class="acts-row">${btn("meta_tag", c.metaBtn)}<button class="btn" type="button" data-copy="${tag}" data-copied="${c.copied}">${c.copy}</button><button class="btn" type="button" data-copy="${c.metaAi(o.host, tag)}" data-copied="${c.copied}">${c.copyAi}</button></div>`,
+      });
+    if (o.repo) ways.push({ h: c.repoFileH, easiest: false, body: html`<p>${c.repoFileP(o.repo)}</p><div class="codebox">${c.content}: ${line}</div><div>${btn("repo_file", c.repoFileBtn)}</div>` });
+    if (!ways.length) ways.push({ h: c.metaH, easiest: false, body: html`<p class="mut">${c.noHost}</p>` });
     main = html`${fail
       ? html`<div class="warn-box" role="alert"><strong>${c.failedStrong}</strong> ${typeof fail === "function" ? fail(fileUrl) : fail}${o.result && !o.result.ok && o.result.detail ? ` (${o.result.detail})` : ""}</div>`
       : ""}
-<section class="card way">
-<div class="way-head"><span class="num">1</span><h2>${c.ghH}</h2>${o.repo ? html`<span class="tag tag-ok">${c.easiest}</span>` : ""}</div>
-${o.repo
-    ? html`<p>${c.ghP(o.repo, o.owner.github_login ?? o.owner.display_name)}</p><div>${btn("github_repo", c.ghBtn)}</div><p class="small mut">${c.ghNote}</p>`
-    : html`<p class="mut">${c.ghNone}</p>`}
-</section>
-<section class="card way">
-<div class="way-head"><span class="num">2</span><h2>${c.fileH}</h2></div>
+${ways.map((w, i) => html`<section class="card way">
+<div class="way-head"><span class="num">${i + 1}</span><h2>${w.h}</h2>${i === 0 && w.easiest ? html`<span class="tag tag-ok">${c.easiest}</span>` : ""}</div>
+${w.body}
+</section>`)}
 ${o.host
-    ? html`<p>${c.fileP(o.host)}</p>
+    ? html`<details class="card way">
+<summary><strong>${c.moreH}</strong></summary>
+<h3>${c.fileH}</h3>
+<p>${c.fileP(o.host)}</p>
 <div class="codebox">${c.addr}: ${fileUrl}<br>${c.content}: ${line}</div>
-<div class="acts-row">${btn("well_known_file", c.fileBtn)}<button class="btn" type="button" data-copy="${c.aiText(fileUrl, line)}" data-copied="${c.copied}">${c.copyAi}</button></div>`
-    : html`<p class="mut">${c.noHost}</p>`}
-</section>
-<section class="card way">
-<div class="way-head"><span class="num">3</span><h2>${c.dnsH}</h2></div>
-${o.host
-    ? html`<p>${c.dnsP}</p><div class="codebox">${c.name}: ${dnsName(o.host)}<br>${c.type}: TXT<br>${c.value}: ${line}</div><div>${btn("dns", c.dnsBtn)}</div>`
-    : html`<p class="mut">${c.noHost}</p>`}
-</section>
+<div class="acts-row">${btn("well_known_file", c.fileBtn)}<button class="btn" type="button" data-copy="${c.aiText(fileUrl, line)}" data-copied="${c.copied}">${c.copyAi}</button></div>
+<h3>${c.dnsH}</h3>
+<p>${c.dnsP}</p><div class="codebox">${c.name}: ${dnsName(o.host)}<br>${c.type}: TXT<br>${c.value}: ${line}</div><div>${btn("dns", c.dnsBtn)}</div>
+</details>`
+    : ""}
 ${o.token ? html`<p class="small mut">${c.foot(date)}</p>` : ""}`;
   }
 
@@ -192,7 +227,7 @@ ${o.token ? html`<p class="small mut">${c.foot(date)}</p>` : ""}`;
 <div>
 <p class="crumb-dash"><a href="${dash}#tools">${c.crumbTools}</a> / ${t.status === "published" ? html`<a href="${pathFor(o.lang, `/tools/${t.slug}`)}">${t.name}</a>` : t.name} / ${o.claim ? c.crumbClaim : c.crumbVerify}</p>
 <h1>${title}</h1>
-${passed || o.state === "verified_mine" || o.state === "verified_other" ? "" : html`<p class="lead-p">${o.claim ? c.leadClaim : c.leadVerify}</p>`}
+${passed || o.state === "verified_mine" || o.state === "verified_other" ? "" : html`${o.posted ? html`<p class="ok-line" role="status">${c.posted(t.name)}</p>` : ""}<p class="lead-p">${o.claim ? c.leadClaim : c.leadVerify}</p>`}
 </div>
 ${main}
 </div>`;
@@ -207,4 +242,51 @@ ${main}
     body,
     ownerBar: ownerBarFor(o.lang, o.owner, 1),
   });
+}
+
+// 「내 도구예요」를 로그인 전에 눌렀을 때: GitHub로 가기 전 한 화면(12/12 시안 SubmitDoor.dc.html 6번)
+const INTRO = {
+  en: {
+    title: (n: string) => `To claim ${n}`,
+    checkH: "What we check",
+    checkP: "That you can edit this tool's repository or site. A repository on your personal account is checked by logging in; otherwise one line (a meta tag, a file or DNS).",
+    scopeH: "What GitHub asks for",
+    scopeP: "Reading your account name and email only. The email is used only to contact you about your tools and takedown requests, and is never shown anywhere.",
+    neverH: "What we never do",
+    neverP: "Write to your repositories, read your code, see private repositories or post in your name. No payment either.",
+    after: "Once claimed, you edit the card yourself and it shows “Owner verified”. “Before you install” comes from public records, so owners cannot change it.",
+    go: "Log in with GitHub and continue",
+    back: "Back to the tool page",
+  },
+  ko: {
+    title: (n: string) => `${n} 넘겨받기`,
+    checkH: "확인하는 것",
+    checkP: "이 도구의 저장소나 사이트를 내가 고칠 수 있는지. 개인 저장소면 로그인만으로, 아니면 한 줄(메타 태그·파일·DNS)로.",
+    scopeH: "GitHub가 묻는 권한",
+    scopeP: "계정 이름과 이메일 읽기뿐. 이메일은 내 도구·내림 요청에 관해 연락할 때만 쓰고 어디에도 공개하지 않아요.",
+    neverH: "하지 않는 것",
+    neverP: "저장소에 쓰기, 코드 읽기, 비공개 저장소 보기, 내 이름으로 글쓰기. 돈도 받지 않아요.",
+    after: "넘겨받으면 카드를 직접 고칠 수 있고 「주인 확인됨」이 붙어요. 「받기 전에 볼 것」은 공개 기록에서 모은 사실이라 주인도 바꿀 수 없어요.",
+    go: "GitHub로 로그인하고 계속",
+    back: "도구 페이지로 돌아가기",
+  },
+};
+
+export function claimIntroPage(o: { lang: Lang; baseUrl: string; tool: { slug: string; name: string } }) {
+  const c = INTRO[o.lang];
+  const title = c.title(o.tool.name);
+  const next = pathFor(o.lang, `/claim/${o.tool.slug}`);
+  const body = html`<div class="stack dash narrow">
+<h1 class="page-h1">${title}</h1>
+<section class="card claim-intro">
+<div class="claim-cols">
+<div><h2>${c.checkH}</h2><p>${c.checkP}</p></div>
+<div><h2>${c.scopeH}</h2><p>${c.scopeP}</p></div>
+<div><h2>${c.neverH}</h2><p>${c.neverP}</p></div>
+</div>
+<p>${c.after}</p>
+<div class="acts-row"><a class="btn btn-navy" href="/auth/github?next=${encodeURIComponent(next)}">${c.go}</a><a class="btn" href="${pathFor(o.lang, `/tools/${o.tool.slug}`)}">${c.back}</a></div>
+</section>
+</div>`;
+  return page({ lang: o.lang, path: `/claim/${o.tool.slug}`, baseUrl: o.baseUrl, title: `${title} · MakerIndex`, description: title, noindex: true, body });
 }

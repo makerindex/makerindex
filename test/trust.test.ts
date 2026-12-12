@@ -5,7 +5,7 @@ import { ownerHide, ownerSaveCard, ownerToolBySlug, ownerUnhide, revertTo, toolR
 import { createSession, pendingTools, type Owner } from "../src/db/owners";
 import { addRevision } from "../src/db/publish";
 import { cleanNote, createReport } from "../src/db/reports";
-import { runVerification, siteHost, verificationToken } from "../src/db/verify";
+import { hasMetaToken, runVerification, siteHost, verificationToken } from "../src/db/verify";
 import { checkCard } from "../src/lib/card";
 import type { ReviewResult } from "../src/lib/review";
 import { sha256Hex } from "../src/lib/crypto";
@@ -172,6 +172,47 @@ describe("주인 증명·넘겨받기", () => {
     expect(await runVerification(ctx.env.DB, ctx.env, me, t2.slug, "github_repo")).toMatchObject({ ok: false, code: "no_github_repo" });
   });
 
+  it("메타 태그(12/12): 홈페이지 <head>의 태그로 확인, 표에는 사이트 갈래(well_known_file)로 적고 실제 방법은 기록에", async () => {
+    const me = await newOwner();
+    const t = await newTool({ owner: me });
+    const { token } = await verificationToken(ctx.env.DB, me.id, t.id);
+    // 다른 사이트로 넘어가면 인정하지 않는다
+    stubFetch({ [`https://${t.host}/`]: () => Object.defineProperty(new Response(`<meta name="makerindex-verify" content="${token}">`), "url", { value: "https://elsewhere.example/" }) });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "meta_tag")).toMatchObject({ ok: false, code: "meta_missing" });
+    stubFetch({ [`https://${t.host}/`]: () => new Response("<html><head><title>x</title></head></html>") });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "meta_tag")).toMatchObject({ ok: false, code: "meta_missing" });
+    stubFetch({ [`https://${t.host}/`]: () => new Response(`<html><head><meta content='${token}' NAME=makerindex-verify /></head></html>`) });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "meta_tag")).toEqual({ ok: true, claimed: false, method: "well_known_file" });
+    expect((await toolRow(t.id))?.verify_method).toBe("well_known_file");
+    const log = await ctx.env.DB.prepare("SELECT detail FROM activity_log WHERE target_id = ? AND action = 'tool.verify'").bind(t.id).first<{ detail: string }>();
+    expect(JSON.parse(log!.detail)).toMatchObject({ method: "well_known_file", via: "meta_tag" });
+  });
+
+  it("메타 태그 읽기: 속성 순서·따옴표 자유, 다른 이름·다른 값은 아님", () => {
+    expect(hasMetaToken('<meta name="makerindex-verify" content="mi_v_a">', "mi_v_a")).toBe(true);
+    expect(hasMetaToken('<META CONTENT="makerindex-verify=mi_v_a" name="makerindex-verify">', "mi_v_a")).toBe(true);
+    expect(hasMetaToken('<meta name="makerindex-verify" content="mi_v_b">', "mi_v_a")).toBe(false);
+    expect(hasMetaToken('<meta name="google-site-verification" content="mi_v_a">', "mi_v_a")).toBe(false);
+    expect(hasMetaToken("<p>makerindex-verify mi_v_a</p>", "mi_v_a")).toBe(false);
+  });
+
+  it("저장소 파일(12/12): 단체 저장소도 기본 브랜치의 .well-known/makerindex.txt로 넘겨받기", async () => {
+    const me = await newOwner({ githubId: "778001" });
+    const t = await newTool({ owner: null, repoUrl: "https://github.com/some-org/thing", source: "import_github", method: "import" });
+    const raw = "https://raw.githubusercontent.com/some-org/thing/HEAD/.well-known/makerindex.txt";
+    stubFetch({ [raw]: () => new Response("Not Found", { status: 404 }) });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "repo_file")).toMatchObject({ ok: false, code: "repo_file_missing" });
+    stubFetch({ [raw]: () => new Response("makerindex-verify=someone-else\n") });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "repo_file")).toMatchObject({ ok: false, code: "file_no_token" });
+    const { token } = await verificationToken(ctx.env.DB, me.id, t.id);
+    stubFetch({ [raw]: () => new Response(`# MakerIndex\nmakerindex-verify=${token}\n`) });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, t.slug, "repo_file")).toEqual({ ok: true, claimed: true, method: "github_repo" });
+    expect(await toolRow(t.id)).toMatchObject({ owner_id: me.id, ownership: "verified", verify_method: "github_repo" });
+    // 저장소가 없는 카드는 이 방법을 못 쓴다
+    const bare = await newTool({ owner: me });
+    expect(await runVerification(ctx.env.DB, ctx.env, me, bare.slug, "repo_file")).toMatchObject({ ok: false, code: "no_github_repo" });
+  });
+
   it("API: 빈 요청이면 방법 안내, method를 보내면 확인", async () => {
     const me = await newOwner();
     const key = `mi_live_${"V".repeat(8)}${uniq().padEnd(24, "0").slice(0, 24)}`;
@@ -185,6 +226,7 @@ describe("주인 증명·넘겨받기", () => {
     expect(info.claim).toBe(true);
     expect(info.methods.well_known_file.file_url).toBe(`https://${t.host}/.well-known/makerindex.txt`);
     expect(info.methods.dns.name).toBe(`_makerindex.${t.host}`);
+    expect((info.methods as unknown as { meta_tag: { tag: string } }).meta_tag.tag).toMatch(/^<meta name="makerindex-verify" content="mi_v_[A-Za-z0-9]{16}">$/);
     stubFetch({ [info.methods.well_known_file.file_url]: () => new Response(info.methods.well_known_file.content) });
     const res = await call({ method: "well_known_file" });
     expect(res.status).toBe(200);

@@ -63,7 +63,7 @@ const A = {
       freemium: (names: string) => ` 무료로 시작하고 일부 기능이 유료인 도구: ${names}.`,
       noFree: "완전히 무료인 도구는 없어요.",
       allOs: (n: number) => `여기 있는 도구 ${n}개 모두 돼요.`,
-      verifiedHow: " 주인 확인은 도구 사이트의 확인 파일, DNS 기록, GitHub 저장소로 증명해요.",
+      verifiedHow: " 주인 확인은 도구 사이트(메타 태그·확인 파일), DNS 기록, GitHub 저장소로 증명해요.",
     },
     ev: {
       label: "근거",

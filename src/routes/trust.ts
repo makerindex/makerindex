@@ -6,7 +6,7 @@ import { adminOverview, decideHeld, resolveReport, suspendOwner, unsuspendOwner 
 import { ownerHide, ownerSaveCard, ownerToolBySlug, ownerUnhide, revertTo, toolRevisions } from "../db/manage";
 import { createReport, senderKeyFor } from "../db/reports";
 import { badgeClicks } from "../db/stats";
-import { VERIFY_METHODS, type VerifyMethod, findVerifyTool, githubRepoOf, runVerification, siteHost, verificationToken, verifyState } from "../db/verify";
+import { CHECK_METHODS, type CheckMethod, findVerifyTool, githubRepoOf, runVerification, siteHost, verificationToken, verifyState } from "../db/verify";
 import type { Env } from "../env";
 import { type Lang, pathFor, t } from "../i18n";
 import { adminSetCautions } from "../db/cautions";
@@ -16,7 +16,7 @@ import { adminPage } from "../views/admin";
 import { type ManageNotice, managePage } from "../views/manage";
 import { notFoundPage } from "../views/policy";
 import { reportPage } from "../views/report";
-import { verifyPage } from "../views/verify";
+import { claimIntroPage, verifyPage } from "../views/verify";
 import { currentOwner, sameOrigin } from "./auth";
 
 type C = Context<{ Bindings: Env }>;
@@ -56,7 +56,7 @@ async function renderManage(c: C, lang: Lang, owner: Owner, slug: string, extra:
   return c.html(managePage({ lang, baseUrl: baseUrl(c), owner, tool, revisions, archive, badgeClicks: badge, ...extra }), status);
 }
 
-async function renderVerify(c: C, lang: Lang, owner: Owner, slug: string, claimHint: boolean, result?: Parameters<typeof verifyPage>[0]["result"]) {
+async function renderVerify(c: C, lang: Lang, owner: Owner, slug: string, claimHint: boolean, result?: Parameters<typeof verifyPage>[0]["result"], posted = false) {
   const tool = await findVerifyTool(c.env.DB, slug);
   if (!tool) return notFound(c, lang);
   const state = verifyState(tool, owner.id);
@@ -66,7 +66,7 @@ async function renderVerify(c: C, lang: Lang, owner: Owner, slug: string, claimH
   const token = needToken ? await verificationToken(c.env.DB, owner.id, tool.id) : null;
   c.header("Cache-Control", "no-store");
   return c.html(
-    verifyPage({ lang, baseUrl: baseUrl(c), owner, tool, state, host, repo: repo ? `${repo.owner}/${repo.repo}` : null, token, result, claim: claimHint || state === "claim" }),
+    verifyPage({ lang, baseUrl: baseUrl(c), owner, tool, state, host, repo: repo ? `${repo.owner}/${repo.repo}` : null, token, result, claim: claimHint || state === "claim", posted }),
   );
 }
 
@@ -92,14 +92,20 @@ export function registerTrust(app: App) {
       const slug = c.req.param("slug") ?? "";
       const owner = await currentOwner(c);
       if (!owner) return toLogin(c, p(`/dashboard/tools/${slug}/verify`));
-      return renderVerify(c, lang, owner, slug, c.req.query("claim") === "1");
+      return renderVerify(c, lang, owner, slug, c.req.query("claim") === "1", undefined, c.req.query("posted") === "1");
     });
 
     // 공개 페이지의 「내 도구예요」·「넘겨받기」: 로그인한 뒤 주인 증명 화면으로
     app.get(p("/claim/:slug"), async (c) => {
       const slug = c.req.param("slug") ?? "";
       const owner = await currentOwner(c);
-      if (!owner) return toLogin(c, p(`/claim/${slug}`));
+      if (!owner) {
+        // 로그인 전: GitHub로 보내기 전에 무엇을 확인하고 무엇을 하지 않는지 한 화면(12/12 시안)
+        const tool = await findVerifyTool(c.env.DB, slug);
+        if (!tool || tool.status !== "published") return notFound(c, lang);
+        c.header("Cache-Control", "no-store");
+        return c.html(claimIntroPage({ lang, baseUrl: baseUrl(c), tool }));
+      }
       return c.redirect(`${p(`/dashboard/tools/${slug}/verify`)}?claim=1`, 302);
     });
 
@@ -173,8 +179,8 @@ export function registerTrust(app: App) {
     const g = await guard(c);
     if ("res" in g) return g.res;
     const slug = c.req.param("slug") ?? "";
-    const method = c.req.param("method") as VerifyMethod;
-    if (!VERIFY_METHODS.includes(method)) return notFound(c, g.lang);
+    const method = c.req.param("method") as CheckMethod;
+    if (!CHECK_METHODS.includes(method)) return notFound(c, g.lang);
     const r = await runVerification(c.env.DB, c.env, g.owner, slug, method);
     return renderVerify(c, g.lang, g.owner, slug, g.form.claim === "1", r.ok ? { ok: true, claimed: r.claimed } : r);
   });

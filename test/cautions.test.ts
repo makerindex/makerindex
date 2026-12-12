@@ -65,6 +65,10 @@ describe("표시 규칙", () => {
     expect(c[0]?.tell_user).toBeTruthy();
     expect(c[1]?.tell_user).toBeUndefined();
   });
+  it("개인정보(12/12 대표: 사람 찾기 도구에 주의 표시)", () => {
+    const p = cautionsOf('["privacy"]');
+    expect(p).toEqual([{ level: "caution", topic: "privacy", note: expect.stringContaining("privacy") }]);
+  });
 });
 
 describe("AI 점검", () => {

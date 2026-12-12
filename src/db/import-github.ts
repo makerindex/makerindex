@@ -104,6 +104,14 @@ export function readmeExcerpt(md: string, max = 2500): string {
 }
 
 /** 카드 글이 스스로 라이브러리·프레임워크·SDK라고 하는지(「… is a Python web scraping framework」) */
+/**
+ * 저장소 이름이 MCP 서버라고 말하면(예: Unity-MCP, zotero-mcp, mcp-foo) AI가 app·script로 골라도 mcp_server로.
+ * 12/12 점검: Unity-MCP가 「앱」으로 들어와 종류 거르기(MCP 서버만)에서 빠졌음. agent는 그대로 둔다
+ */
+export function kindFromName(repoName: string, kind: string): string {
+  return /(^|[-_.])mcp($|[-_.])/i.test(repoName) && (kind === "app" || kind === "script" || kind === "web") ? "mcp_server" : kind;
+}
+
 export function isLibrary(s: { name: string; tagline: string; what_it_does: string }): boolean {
   const first = s.what_it_does.split(/(?<=[.!?])\s/)[0] ?? "";
   // 이름·한 줄 소개에 SDK라고 쓰면(예: 「MCP Python SDK」) 만들 때 쓰는 부품이라 건너뜀
@@ -291,7 +299,7 @@ export async function importFromGithub(
         tagline: sum.tagline,
         what_it_does: sum.what_it_does,
         who_for: sum.who_for,
-        kind: sum.kind,
+        kind: kindFromName(str(r.full_name).split("/").pop() ?? "", sum.kind),
         url: site,
         pricing: "unknown",
         open_source: true,
@@ -317,7 +325,12 @@ export async function importFromGithub(
       }
       else await skip(k, version, "listed");
     }
-    if (full) break; // 이 쪽을 다 못 봤으면 다음에 같은 쪽부터(이미 본 것은 빨리 지나간다)
+    if (full) {
+      // topics: 이 쪽을 다 못 봤으면 다음에 같은 쪽부터(이미 본 것은 빨리 지나간다).
+      // gaps: 넓게 채우는 게 목적이라 한 번 돌면 다음 문구로(12/12: pdf 하나에 며칠 머무르던 것 고침). 돌아오면 1쪽부터, 이미 본 것은 건너뛴다
+      if (lane === "gaps") state = { topic: (state.topic + 1) % queries.length, page: 1 };
+      break;
+    }
     state = advance(state, items.length < PAGE_SIZE, queries.length);
   }
   await saveState(db, stateKey, state, now);

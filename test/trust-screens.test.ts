@@ -123,7 +123,13 @@ describe("주인 증명·넘겨받기 화면", () => {
     const page = await (await get(`/ko/tools/${t.slug}`)).text();
     expect(page).toContain(`href="/ko/claim/${t.slug}"`);
     expect(page).toContain(`href="/ko/report?tool=${t.slug}&amp;kind=takedown"`);
-    expect((await get(`/ko/claim/${t.slug}`)).headers.get("location")).toBe(`/auth/github?next=${encodeURIComponent(`/ko/claim/${t.slug}`)}`);
+    // 로그인 전: GitHub로 가기 전에 무엇을 확인하고 무엇을 하지 않는지 한 화면(12/12)
+    const intro = await get(`/ko/claim/${t.slug}`);
+    expect(intro.status).toBe(200);
+    const introText = await intro.text();
+    expect(introText).toContain("GitHub가 묻는 권한");
+    expect(introText).toContain("하지 않는 것");
+    expect(introText).toContain(`/auth/github?next=${encodeURIComponent(`/ko/claim/${t.slug}`)}`);
     const me = await owner();
     const go = await get(`/ko/claim/${t.slug}`, me.cookie);
     expect(go.headers.get("location")).toBe(`/ko/dashboard/tools/${t.slug}/verify?claim=1`);
@@ -131,6 +137,8 @@ describe("주인 증명·넘겨받기 화면", () => {
     expect(screen).toContain(`${t.card.name} 넘겨받기`);
     expect(screen).toContain(`https://${t.host}/.well-known/makerindex.txt`);
     expect(screen).toContain(`_makerindex.${t.host}`);
+    expect(screen).toContain("홈페이지에 메타 태그 한 줄");
+    expect(screen).toContain('&lt;meta name=&quot;makerindex-verify&quot; content=&quot;mi_v_');
     const line = /makerindex-verify=mi_v_[A-Za-z0-9]{16}/.exec(screen)?.[0];
     expect(line).toBeTruthy();
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {

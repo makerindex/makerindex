@@ -35,7 +35,8 @@ const C = {
     otherSub: "Cursor, VS Code (Copilot), Claude Code, Codex and any tool that can add a remote MCP server",
     oneClick: "One click:",
     oneClickNote: "Your editor opens and asks you to confirm. Nothing is installed without your OK.",
-    oneLine: "Claude Code, one line in the terminal:",
+    oneLine: "Claude Code, one line in the terminal (works in every folder):",
+    ccNote: "Already added the Claude connector on the left? Claude Code logged in with the same Claude account has it too, nothing to type. Type /mcp to see it.",
     codexLine: "Codex, add to",
     configLine: "Other tools that use a settings file:",
     menuNote: "Menu names may change when Claude or ChatGPT update their apps. When MakerIndex is listed in ChatGPT's app directory too, this guide will show how to add it from there.",
@@ -76,7 +77,8 @@ const C = {
     otherSub: "Cursor, VS Code(Copilot), Claude Code, Codex 등 원격 MCP를 붙일 수 있는 도구라면 어디든",
     oneClick: "한 번 눌러 붙이기:",
     oneClickNote: "편집기가 열리고 붙일지 물어봐요. 허락하기 전에는 아무것도 설치되지 않아요.",
-    oneLine: "Claude Code, 터미널에 한 줄:",
+    oneLine: "Claude Code, 터미널에 한 줄(어느 폴더에서나 써요):",
+    ccNote: "왼쪽 Claude 커넥터를 이미 붙였다면, 같은 Claude 계정으로 로그인한 Claude Code에도 저절로 들어와요. 칠 것 없어요. /mcp로 보여요.",
     codexLine: "Codex, 이 파일에 더하기:",
     configLine: "그 밖에 설정 파일로 붙이는 도구:",
     menuNote: "메뉴 이름은 Claude·ChatGPT 화면이 바뀌면 달라질 수 있어요. ChatGPT 앱 목록에도 올라가면 거기서 붙이는 법으로 이 안내를 바꿔요.",
@@ -128,7 +130,8 @@ ${howCard("ChatGPT", c.chatgptSub, c.chatgpt, c.chatgptNote)}
 <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0"><a class="btn btn-navy" href="${cursorLink}">Add to Cursor</a><a class="btn btn-navy" href="${vscodeLink}">Add to VS Code</a></p>
 <p class="small mut">${c.oneClickNote}</p>
 <p>${c.oneLine}</p>
-<pre class="codeblock"><code>claude mcp add --transport http makerindex ${mcpUrl}</code></pre>
+<pre class="codeblock"><code>claude mcp add --scope user --transport http makerindex ${mcpUrl}</code></pre>
+<p class="small mut" style="margin:0">${c.ccNote}</p>
 <p>${c.codexLine} <code>~/.codex/config.toml</code></p>
 <pre class="codeblock"><code>[mcp_servers.makerindex]
 url = "${mcpUrl}"</code></pre>

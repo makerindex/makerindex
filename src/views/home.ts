@@ -1,8 +1,10 @@
-// 첫 화면 (확정 시안 design/mockup-v1/Home.dc.html)
+// 첫 화면 (확정 시안 design/mockup-v1/Home.dc.html → 12/12 다시 기획 HomeV2.dc.html: 점검이 맨 앞, 도구 찾기는 둘째 칸)
 import { html } from "hono/html";
 import { KINDS, type PublicTool } from "../db/tools";
 import { type Lang, pathFor, t } from "../i18n";
+import { CHECK_PATH } from "./find-check";
 import { page } from "./layout";
+import { RESEARCH_PATH } from "./research";
 import { CLAUDE_LISTING_URL, LISTED_ICON, toolCard } from "./parts";
 
 export function homePage(o: { lang: Lang; baseUrl: string; recent: PublicTool[]; counts: { all: number; verified: number } }) {
@@ -12,24 +14,42 @@ export function homePage(o: { lang: Lang; baseUrl: string; recent: PublicTool[];
   const toolsPath = pathFor(o.lang, "/tools");
 
   const headExtra = html`<div class="wrap hero">
-<div style="max-width:820px">
-<h1>${h.h1a}<br>${h.h1b}</h1>
+<p class="eyebrow">${h.eyebrow}</p>
+<div style="max-width:900px">
+<h1>${h.h1}</h1>
 <p class="lead">${h.lead}</p>
 </div>
-<form class="search" role="search" action="${toolsPath}" method="get">
-<label class="sr" for="home-q">${h.searchLabel}</label>
-<input id="home-q" type="search" name="q" placeholder="${h.searchPlaceholder}" maxlength="200">
-<button class="btn btn-pink" type="submit">${h.searchButton}</button>
+<form class="search check-form" action="${pathFor(o.lang, CHECK_PATH)}" method="post">
+<label class="sr" for="home-url">${h.checkLabel}</label>
+<input id="home-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" required maxlength="500" placeholder="${h.checkPlaceholder}">
+<button class="btn btn-pink" type="submit">${h.checkBtn}</button>
+<ol class="check-steps" aria-label="${h.checksLabel}">${h.checks.map((x, i) => html`<li><b>${i + 1}</b>${x}</li>`)}</ol>
+<p class="after">${h.after} <button class="linkbtn" type="submit" formaction="${pathFor(o.lang, "/submit")}" formmethod="get" formnovalidate>${h.direct}</button></p>
 </form>
-<nav class="chips" aria-label="${h.kindsLabel}">
-${KINDS.map((k) => html`<a class="chip-dark" href="${toolsPath}?kind=${k}">${m.kind[k]}</a>`)}
-</nav>
-<p class="counts">${h.counts(o.counts.all, o.counts.verified)}</p>
 </div>`;
 
   const body = html`<div class="stack">
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 class="sec-h2">${h.flowH}</h2>
+<ol class="steps">${h.steps.map(([title, text, note], i) => html`<li class="step${i === 0 ? " hot" : ""}"><span class="n">${i + 1}</span><h3>${title}</h3><p>${text}</p><p class="t">${note}</p></li>`)}</ol>
+<p style="margin:0;font-size:15px" class="mut">${h.proof} <a href="${pathFor(o.lang, RESEARCH_PATH)}">${h.proofLink}</a></p>
+</section>
+
 <div class="row">
-<section id="connect" class="card-dark" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<section id="find" class="card" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:24px;margin:0">${h.findH}</h2>
+<p style="margin:0" class="mut">${h.findP}</p>
+<form class="find-form" role="search" action="${toolsPath}" method="get">
+<label class="sr" for="home-q">${h.searchLabel}</label>
+<input id="home-q" type="search" name="q" placeholder="${h.searchPlaceholder}" maxlength="200">
+<button class="btn btn-navy" type="submit">${h.searchButton}</button>
+</form>
+<nav class="chips" aria-label="${h.kindsLabel}">
+${KINDS.map((k) => html`<a class="chip" href="${toolsPath}?kind=${k}">${m.kind[k]}</a>`)}
+<span class="small mut" style="align-self:center;margin-left:4px">${h.counts(o.counts.all, o.counts.verified)}</span>
+</nav>
+</section>
+<section id="connect" class="card-dark" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px">
 <h2 style="font-size:24px;margin:0">${h.connectH}</h2>
 <p style="margin:0">${h.connectP}</p>
 <div class="conn-way">
@@ -45,11 +65,6 @@ ${KINDS.map((k) => html`<a class="chip-dark" href="${toolsPath}?kind=${k}">${m.k
 </div>
 </div>
 <a href="${pathFor(o.lang, "/connect")}" style="font-size:15px">${h.howMore}</a>
-</section>
-<section class="card" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:10px">
-<h2 style="font-size:24px;margin:0">${h.makerH}</h2>
-<p style="margin:0" class="mut">${h.makerP}</p>
-<a class="btn btn-navy" style="align-self:flex-start" href="${pathFor(o.lang, "/makers")}">${h.makerCta}</a>
 </section>
 </div>
 

@@ -4,7 +4,7 @@ import { type Lang, pathFor, t } from "../i18n";
 import { SITE_CSS, fingerprint } from "./css";
 
 export type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
-export type NavKey = "find" | "connect" | "makers" | null;
+export type NavKey = "find" | "connect" | "makers" | "submit" | null;
 
 export interface PageOptions {
   lang: Lang;
@@ -83,7 +83,7 @@ ${o.ownerBar
 <a href="${pathFor(o.lang, "/connect")}"${cur("connect")}>${m.nav.connect}</a>
 <a href="${pathFor(o.lang, "/makers")}"${cur("makers")}>${m.nav.makers}</a>
 </nav>
-<a class="btn-login" href="${pathFor(o.lang, "/dashboard")}">${m.nav.login}</a>`}
+<span class="head-acts"><a class="btn-publish" href="${pathFor(o.lang, "/submit")}"${cur("submit")}>${m.nav.publish}</a><a class="btn-login" href="${pathFor(o.lang, "/dashboard")}">${m.nav.login}</a></span>`}
 </div>
 ${o.headExtra ?? ""}
 </header>

@@ -23,7 +23,7 @@ describe("첫 화면", () => {
     const body = await res.text();
     expect(body).toContain('<html lang="en">');
     // 주인 확인이 20개가 안 되면 도구 수만 보인다(12/11)
-    expect(body).toContain("6 tools</p>");
+    expect(body).toContain("6 tools</span>");
     expect(body).not.toContain("with a verified owner");
     expect(body).toContain("NeverDownPC");
     expect(body).not.toContain("draft-tool");
@@ -33,7 +33,7 @@ describe("첫 화면", () => {
   it("한국어 화면", async () => {
     const body = await (await get("/ko")).text();
     expect(body).toContain('<html lang="ko">');
-    expect(body).toContain("도구 6개</p>");
+    expect(body).toContain("도구 6개</span>");
     expect(body).not.toContain("그중 주인 확인");
     expect(body).toContain('hreflang="en" href="https://makerindex.test/"');
   });
@@ -211,7 +211,7 @@ describe("그 밖의 페이지", () => {
   });
 
   it("만드는 사람 안내", async () => {
-    expect(await (await get("/ko/makers")).text()).toContain("그리고 승인 한 번");
+    expect(await (await get("/ko/makers")).text()).toContain("확인 한 줄로 내 것으로");
   });
 
   it("사이트맵에는 공개된 도구만", async () => {
@@ -267,7 +267,8 @@ describe("Claude·ChatGPT에 연결", () => {
   it("MCP 주소·붙이는 법을 영어·한국어로 보여 준다", async () => {
     const en = await (await get("/connect")).text();
     expect(en).toContain('data-copy="https://makerindex.test/mcp"');
-    expect(en).toContain("claude mcp add --transport http makerindex https://makerindex.test/mcp");
+    expect(en).toContain("claude mcp add --scope user --transport http makerindex https://makerindex.test/mcp");
+    expect(en).toContain("nothing to type. Type /mcp to see it.");
     expect(en).toContain('href="/connect" aria-current="page"');
     // 코딩 AI: Cursor·VS Code 한 번 설치 링크와 Codex 설정(12/10 시안 확정)
     expect(en).toContain("cursor://anysphere.cursor-deeplink/mcp/install?name=makerindex&amp;config=");
@@ -310,9 +311,24 @@ describe("Glama 주인 확인", () => {
 });
 
 describe("자리 한 문장과 표 한 줄(12/11 대표 결정 1번, 확정 시안 HomeSentence·OneRow)", () => {
-  it("첫 화면 제목이 새 한 문장", async () => {
-    expect(await (await get("/")).text()).toContain("Where AI finds small, new software<br>and checks the facts before you install it");
-    expect(await (await get("/ko")).text()).toContain("AI가 작은·새 프로그램을 찾고,<br>받기 전에 사실을 확인하는 곳");
+  it("첫 화면: 맨 앞은 점검, 정체성은 첫 줄·제목·설명에 그대로, 도구 찾기는 둘째 칸(12/12 확정 시안 HomeV2)", async () => {
+    const en = await (await get("/")).text();
+    expect(en).toContain("<h1>Can AI assistants find your tool?</h1>");
+    expect(en).toContain('<p class="eyebrow">MakerIndex · where AI assistants find small software</p>');
+    expect(en).toContain("<title>MakerIndex: where AI finds small software");
+    expect(en).toContain('action="/makers/check" method="post"');
+    expect(en).toContain('formaction="/submit" formmethod="get" formnovalidate');
+    expect(en).toContain('action="/tools" method="get"');
+    expect(en).toContain('href="/research/claude-tool-directory"');
+    expect(en.indexOf('action="/makers/check"')).toBeLessThan(en.indexOf('action="/tools"'));
+    const desc = /<meta name="description" content="([^"]*)"/.exec(en)?.[1] ?? "";
+    expect([...desc].length).toBeLessThanOrEqual(160);
+    const ko = await (await get("/ko")).text();
+    expect(ko).toContain("<h1>내 서비스, AI가 찾을 수 있을까요?</h1>");
+    expect(ko).toContain("MakerIndex · AI가 작은 도구를 찾는 곳");
+    expect(ko).toContain("무료 점검");
+    expect(ko).toContain("도구를 찾고 있나요?");
+    expect(ko).not.toContain("만드는 사람이세요?");
   });
 
   it("/one-row: 표 한 줄, 복사할 글, 근거 페이지 링크, 지도에 실림", async () => {

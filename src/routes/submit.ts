@@ -1,7 +1,8 @@
-// 웹 등록 화면(/submit, /ko/submit). 시안 design/mockup-v1/WebSubmit.html. 단추는 우리 사이트에서 온 POST + 로그인한 주인만.
+// 웹 등록 화면(/submit, /ko/submit). 시안 design/mockup-v1/WebSubmit.html + SubmitDoor.dc.html(12/12: 주소 한 줄, 세 갈래).
+// 단추는 우리 사이트에서 온 POST + 로그인한 주인만. AI·첫 화면이 건네는 미리 채운 링크 /submit?url=… 은 칸만 채운다(사람이 눌러야 진행).
 import type { Context, Hono } from "hono";
 import { githubAppAuth } from "../db/outside";
-import { CHECKS_PER_DAY, checkRepo, draftCard, draftFromForm, submitFromWeb } from "../db/submit";
+import { CHECKS_PER_DAY, checkAddress, draftCard, draftFromForm, submitFromWeb } from "../db/submit";
 import { takeQuota } from "../db/publish";
 import type { Env } from "../env";
 import { type Lang, pathFor } from "../i18n";
@@ -26,7 +27,8 @@ export function registerSubmit(app: App) {
   for (const lang of ["en", "ko"] as const) {
     app.get(pathFor(lang, "/submit"), async (c) => {
       const owner = await currentOwner(c);
-      return render(c, lang, owner ? { kind: "start" } : { kind: "login" });
+      const prefill = str(c.req.query("url") ?? c.req.query("repo")).slice(0, 500);
+      return render(c, lang, owner ? { kind: "start", repo: prefill } : { kind: "login", repo: prefill });
     });
   }
 
@@ -37,10 +39,10 @@ export function registerSubmit(app: App) {
     const lang = formLang(form.hl);
     const owner = await currentOwner(c);
     if (!owner) return c.redirect(`/auth/github?next=${encodeURIComponent(pathFor(lang, "/submit"))}`, 303);
-    const repo = str(form.repo);
+    const repo = str(form.repo).slice(0, 500);
     if (!(await takeQuota(c.env.DB, "repo_quota", "key", `submit:${owner.id}`, CHECKS_PER_DAY))) return render(c, lang, { kind: "stop", repo, code: "too_many_checks" }, 422);
     const auth = githubAppAuth(c.env.GITHUB_CLIENT_ID, c.env.GITHUB_CLIENT_SECRET);
-    const check = await checkRepo(c.env.DB, owner, repo, { githubAuth: auth, withReadme: true });
+    const check = await checkAddress(c.env.DB, owner, repo, { githubAuth: auth, withReadme: true });
     if (!check.ok) return render(c, lang, { kind: "stop", repo, code: check.code, ...(check.slug ? { slug: check.slug } : {}) }, 422);
     const draft = await draftCard(c.env.AI, check.facts);
     return render(c, lang, { kind: "draft", facts: check.facts, draft });
@@ -59,7 +61,9 @@ export function registerSubmit(app: App) {
       review: (card) => reviewCard(c.env.AI, card),
       githubAuth: githubAppAuth(c.env.GITHUB_CLIENT_ID, c.env.GITHUB_CLIENT_SECRET),
     });
-    if (r.ok) return render(c, lang, { kind: "done", slug: r.slug, state: r.state });
+    // 확인 전(직접 올림)으로 공개됐으면 바로 주인 확인 화면으로: 확인 한 줄만 남았다고 알린다
+    if (r.ok && !r.verified && r.state === "published") return c.redirect(`${pathFor(lang, `/dashboard/tools/${r.slug}/verify`)}?posted=1`, 303);
+    if (r.ok) return render(c, lang, { kind: "done", slug: r.slug, state: r.state, verified: r.verified });
     if ("stop" in r) return render(c, lang, { kind: "stop", repo: str(form.repo), code: r.stop.code, ...(r.stop.slug ? { slug: r.stop.slug } : {}) }, 422);
     return render(c, lang, { kind: "draft", facts: r.facts, draft: draftFromForm(clean, r.facts), error: { code: r.code, ...(r.fields ? { fields: r.fields } : {}), ...(r.slug ? { slug: r.slug } : {}) } }, 422);
   });
