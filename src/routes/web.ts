@@ -22,6 +22,7 @@ import { POLICY_SLUGS, notFoundPage, policyPage } from "../views/policy";
 import { oneRowPage } from "../views/one-row";
 import { toolPage } from "../views/tool";
 import { RESEARCH_DATA_PATH, RESEARCH_PATH, researchPage } from "../views/research";
+import { READABILITY_DATA, READABILITY_DATA_PATH, READABILITY_PATH, readabilityPage } from "../views/research-readability";
 import { LAUNCH_PATH, launchPage } from "../views/launch";
 import { CHECK_PATH, findCheckPage } from "../views/find-check";
 import { checkAddressInput, runFindCheck, takeCheckQuota } from "../db/find-check";
@@ -106,6 +107,7 @@ function registerPages(app: App, lang: Lang) {
   });
 
   app.get(p(RESEARCH_PATH), (c) => c.html(researchPage({ lang, baseUrl: base(c) })));
+  app.get(p(READABILITY_PATH), (c) => c.html(readabilityPage({ lang, baseUrl: base(c) })));
   app.get(p("/collections"), async (c) => c.html(collectionsIndexPage({ lang, baseUrl: base(c), list: await listCollections(c.env.DB) })));
   app.get(p("/collections/:tag"), async (c) => {
     const coll = await getCollection(c.env.DB, c.req.param("tag") ?? "");
@@ -214,6 +216,12 @@ export function registerWeb(app: App) {
     c.header("Cache-Control", "public, max-age=3600");
     c.header("Access-Control-Allow-Origin", "*");
     return c.json(researchData);
+  });
+  // 정기 측정 1호의 합계(사이트별 결과는 없음)
+  app.get(READABILITY_DATA_PATH, (c) => {
+    c.header("Cache-Control", "public, max-age=3600");
+    c.header("Access-Control-Allow-Origin", "*");
+    return c.json(READABILITY_DATA);
   });
 
   // 주인 확인 배지 그림. 지금 상태로 매번 그린다(쿠키·방문자 기록 없음)

@@ -1,0 +1,144 @@
+{
+  "title": "What AI crawlers can read on independent makers' tool websites",
+  "measured_at": "2026-12-12",
+  "publisher": "MakerIndex",
+  "license": "CC BY 4.0",
+  "method": "Every tool card published on MakerIndex on 2026-12-12 was checked with the public page check (https://makerindex.dev/makers/check): the same code and crawler name (MakerIndex page check), no JavaScript, at most four sites at a time. Pages on other platforms (GitHub, npm, and one site redirecting to GitHub) are counted separately. Per-site results are not published.",
+  "sample": {
+    "cards": 97,
+    "platform_pages": 11,
+    "platform_hosts": {
+      "github.com": 9,
+      "npmjs.com": 1,
+      "redirects to github.com": 1
+    },
+    "own_websites": 86,
+    "distinct_domains": 86,
+    "by_kind": {
+      "mcp_server": 50,
+      "app": 25,
+      "agent": 8,
+      "script": 2,
+      "web": 1
+    }
+  },
+  "checks": {
+    "opens": {
+      "yes": 86,
+      "no": 0,
+      "could_not_check": 0
+    },
+    "robots": {
+      "yes": 86,
+      "no": 0,
+      "could_not_check": 0
+    },
+    "noindex": {
+      "yes": 86,
+      "no": 0,
+      "could_not_check": 0
+    },
+    "canonical": {
+      "yes": 86,
+      "no": 0,
+      "could_not_check": 0
+    },
+    "text": {
+      "yes": 77,
+      "no": 9,
+      "could_not_check": 0
+    },
+    "meta": {
+      "yes": 82,
+      "no": 4,
+      "could_not_check": 0
+    },
+    "jsonld": {
+      "yes": 43,
+      "no": 43,
+      "could_not_check": 0
+    },
+    "sitemap": {
+      "yes": 45,
+      "no": 15,
+      "could_not_check": 26
+    }
+  },
+  "checks_passed_of_8": {
+    "histogram": {
+      "4": 1,
+      "5": 6,
+      "6": 21,
+      "7": 33,
+      "8": 25
+    },
+    "median": 7,
+    "all_8": 25
+  },
+  "by_kind": {
+    "mcp_server": {
+      "sites": 50,
+      "jsonld_yes": 19,
+      "text_no": 4,
+      "ai_card_files": 14,
+      "cloudflare": 23
+    },
+    "app": {
+      "sites": 25,
+      "jsonld_yes": 18,
+      "text_no": 4,
+      "ai_card_files": 1,
+      "cloudflare": 13
+    },
+    "agent": {
+      "sites": 8,
+      "jsonld_yes": 5,
+      "text_no": 1,
+      "ai_card_files": 2,
+      "cloudflare": 3
+    },
+    "script": {
+      "sites": 2,
+      "jsonld_yes": 0,
+      "text_no": 0,
+      "ai_card_files": 0,
+      "cloudflare": 1
+    },
+    "web": {
+      "sites": 1,
+      "jsonld_yes": 1,
+      "text_no": 0,
+      "ai_card_files": 0,
+      "cloudflare": 0
+    }
+  },
+  "details": {
+    "training_crawlers_blocked": 5,
+    "training_crawlers_blocked_while_answer_crawlers_allowed": 5,
+    "text_under_20_chars": 7,
+    "meta": {
+      "no_description": 2,
+      "short_description": 1,
+      "no_title": 1,
+      "description_over_160_chars": 28
+    },
+    "jsonld_types": {
+      "SoftwareApplication": 39,
+      "WebApplication": 4
+    },
+    "canonical_absent": 10,
+    "sitemap": {
+      "page_listed": 45,
+      "sitemap_index_not_opened": 26,
+      "no_sitemap_found": 13,
+      "page_not_listed": 2
+    },
+    "ai_card_files": {
+      "any": 17,
+      "mcp_server_card": 13,
+      "a2a_agent_card": 5,
+      "well_known_mcp_json": 11
+    },
+    "cloudflare": 40
+  }
+}

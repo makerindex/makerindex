@@ -84,7 +84,7 @@ const TEXT = {
   bar3: "실험 3 · claude.ai 웹", bar3s: "웹 검색도 켜짐",
   chartNote: "실험 3은 34개 중 14개만 물었어요. 같은 14개에서 실험 2는 12번 불렀어요.",
   whyH: "왜 쟀나",
-  why1: "MakerIndex는 개인 개발자가 만든 소프트웨어를 AI 비서가 찾을 수 있게 모아요. 사용자가 우리 이름을 말하지 않아도, 도구를 찾는 질문에 AI가 목록을 실제로 불러야 의미가 있어요.",
+  why1: "MakerIndex는 개인 개발자가 만든 소프트웨어를 AI가 찾을 수 있게 모아요. 사용자가 우리 이름을 말하지 않아도, 도구를 찾는 질문에 AI가 목록을 실제로 불러야 의미가 있어요.",
   why2: "그 비율을 공개한 곳이 없어서 출시 전과 후에 직접 쟀어요.",
   howH: "어떻게 쟀나",
   how: [
@@ -123,7 +123,7 @@ const TEXT = {
   data: "질문 40개, 어느 실험에서 물었는지, 매번 목록을 불렀는지를 JSON 파일 하나로 공개해요. 직접 돌려 보고 결과를 알려 주세요.",
   license: "CC BY 4.0으로 자유롭게 쓰고 나눌 수 있어요. 쓸 때 MakerIndex와 이 페이지 링크를 밝혀 주세요.",
   makerH: "소프트웨어를 만드신다면",
-  maker: "내 AI에게 MakerIndex에 올려 달라고 하세요. 주인 확인을 마치면 배지를 달 수 있고, AI 비서가 내 도구를 얼마나 찾았는지 볼 수 있어요.",
+  maker: "내 AI에게 MakerIndex에 올려 달라고 하세요. 주인 확인을 마치면 배지를 달 수 있고, AI가 내 도구를 얼마나 찾았는지 볼 수 있어요.",
   makerBtn: "도구 올리는 법"
 },
 };
@@ -211,6 +211,7 @@ ${x.learn.map(([h, p]) => html`<h3>${h}</h3><p>${p}</p>`)}
 <p>${x.maker}</p>
 <a class="btn btn-pink" href="${pathFor(o.lang, "/makers")}">${x.makerBtn}</a>
 </section>
+<p class="small mut" style="margin-top:28px">${o.lang === "ko" ? "다음 연구" : "Next research"}: <a href="${pathFor(o.lang, "/research/ai-readability-2026-12")}">${o.lang === "ko" ? "AI 크롤러는 개인 개발자의 사이트에 들어간다. 다만 그게 무엇인지 알아보지 못한다" : "AI can reach small tools. It still can't tell what they are."}</a></p>
 </article>`;
 
   return page({

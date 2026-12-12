@@ -83,7 +83,7 @@ app.get("/sitemap.xml", async (c) => {
     }).join("");
   const colls = await listCollections(c.env.DB);
   const alts = await listAlternatives(c.env.DB);
-  const body = [entry("/"), entry("/tools"), entry("/collections"), ...colls.map((k) => entry(`/collections/${encodeURIComponent(k.tag)}`, k.updated_at)), ...alts.map((a) => entry(`/alternatives/${encodeURIComponent(a.key)}`, a.updated_at)), entry("/makers"), entry("/makers/launch", "2026-12-12"), entry("/makers/check", "2026-12-12"), entry("/one-row", "2026-12-11"), entry("/connect"), entry("/research/claude-tool-directory", "2026-12-10"), entry("/docs/api"), ...results.map((r) => entry(`/tools/${encodeURIComponent(r.slug)}`, r.updated_at))].join("\n");
+  const body = [entry("/"), entry("/tools"), entry("/collections"), ...colls.map((k) => entry(`/collections/${encodeURIComponent(k.tag)}`, k.updated_at)), ...alts.map((a) => entry(`/alternatives/${encodeURIComponent(a.key)}`, a.updated_at)), entry("/makers"), entry("/makers/launch", "2026-12-12"), entry("/makers/check", "2026-12-12"), entry("/one-row", "2026-12-11"), entry("/connect"), entry("/research/ai-readability-2026-12", "2026-12-12"), entry("/research/claude-tool-directory", "2026-12-10"), entry("/docs/api"), ...results.map((r) => entry(`/tools/${encodeURIComponent(r.slug)}`, r.updated_at))].join("\n");
   c.header("Content-Type", "application/xml; charset=utf-8");
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`);
 });

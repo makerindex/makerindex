@@ -183,6 +183,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .term{background:var(--navy);color:#fff;border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
 .note{background:#e8f0ff;border-radius:12px;padding:16px 20px;color:#0a2b6e}
 .tbl-wrap{overflow-x:auto}
+.tbl.rfit{min-width:0}.tbl.rfit thead th{white-space:normal}@media (max-width:560px){.tbl.rfit td,.tbl.rfit th{padding:10px 8px;font-size:14px}}
 .tbl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:clip;min-width:560px}
 /* 표 안에서는 글자 단위로 쪼개지 않는다(좁은 화면에서 칸이 한 글자 폭으로 줄던 문제). 넘치면 표가 옆으로 밀린다 */
 .tbl,.tbl *{overflow-wrap:normal}
