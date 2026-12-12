@@ -79,7 +79,7 @@ const en = {
     lead: "Paste your site's address. In about 10 seconds we check 9 things that decide whether Claude, ChatGPT and other AI assistants can read and recommend it. Free, no login.",
     checkLabel: "Your site's address", checkPlaceholder: "https://yoursite.com", checkBtn: "Free check",
     checksLabel: "What the check looks at",
-    checks: ["Page opens", "AI crawlers allowed", "Text without JS", "Title · description", "Tool details", "Sitemap", "On MakerIndex"],
+    checks: ["Page opens", "AI crawlers allowed", "No noindex", "Canonical", "Text without JS", "Title · description", "Tool details", "In sitemap", "On MakerIndex"],
     after: "When the check is done you can publish it on MakerIndex right there.", direct: "Ready already? Publish directly →",
     flowH: "Check it, publish it, and AI finds it",
     steps: [
@@ -290,7 +290,7 @@ const ko: M = {
     lead: "사이트 주소만 넣으면 Claude·ChatGPT 같은 AI가 내 페이지를 읽고 추천할 수 있는지 10초 만에 9가지를 확인해 드려요. 무료, 로그인 없이.",
     checkLabel: "내 사이트 주소", checkPlaceholder: "https://내사이트.com", checkBtn: "무료 점검",
     checksLabel: "점검하는 것",
-    checks: ["페이지 열림", "AI 로봇 허용", "JS 없이 글", "제목·설명", "도구 정보", "사이트맵", "MakerIndex 등록"],
+    checks: ["페이지 열림", "AI 로봇 허용", "검색 차단 없음", "대표 주소", "JS 없이 글", "제목·설명", "도구 정보", "사이트맵", "MakerIndex 등록"],
     after: "점검이 끝나면 그 자리에서 MakerIndex에 올릴 수 있어요.", direct: "이미 준비됐다면 바로 올리기 →",
     flowH: "점검하고, 올리고, AI가 찾아요",
     steps: [

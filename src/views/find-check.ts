@@ -55,6 +55,8 @@ const TEXT = {
     engTab: "Each link opens Google, Bing or Brave in a new tab. Only this address goes to that search engine; MakerIndex does not record who clicked.",
     engSite: "Is the site in the index? (site: search)",
     engName: "Does the tool name find it?",
+    // Brave는 등록 화면이 없음(공식 도움말 search.brave.com/help/brave-search-crawler, 12/12 확인): Googlebot 규칙을 따르고, 다시 가져가기 요청만 있음
+    engBrave: ["Brave has no sign-up console like these. Its crawler follows the robots.txt rules for Googlebot, so do not block Googlebot, and get links from other sites so it finds you. After a change, you can ask it to fetch the page again at ", "Brave's URL submission page", "."],
     engOwn: ["Only the site owner can see the exact state: add your site to ", "Google Search Console", " and ", "Bing Webmaster Tools", " to see which pages are indexed and why others are not. Both are free."],
     refH: "For reference",
     refTag: "Note",
@@ -142,6 +144,7 @@ const TEXT = {
     engTab: "누르면 새 탭에서 Google·Bing·Brave가 열려요. 그 검색 사이트에는 이 주소만 넘어가고, MakerIndex는 누가 눌렀는지 남기지 않아요.",
     engSite: "이 사이트가 검색에 들어가 있나 (site: 검색)",
     engName: "도구 이름으로 나오나",
+    engBrave: ["Brave는 이런 등록 화면이 없어요. Brave 로봇은 robots.txt의 Googlebot 규칙을 그대로 따르니 Googlebot을 막지 말고, 다른 사이트에 링크를 걸어 두면 찾아와요. 고친 뒤에는 ", "Brave 다시 가져가기 요청", "에서 페이지를 다시 가져가 달라고 할 수 있어요."],
     engOwn: ["정확한 상태는 사이트 주인만 볼 수 있어요: ", "Google Search Console", "과 ", "Bing Webmaster Tools", "에 사이트를 등록하면 어느 페이지가 검색에 들어갔는지, 왜 빠졌는지 알려 줘요. 둘 다 무료예요."],
     refH: "참고",
     refTag: "참고",
@@ -431,7 +434,7 @@ ${listed ? "" : html`<div class="fc-go"><a class="btn btn-pink" href="${publishH
 <div class="small mut fc-eng-h">${x.engSite}</div>
 ${engLinks(`site:${target}`)}
 ${r.name ? html`<div class="small mut fc-eng-h">${x.engName}</div>${engLinks(`"${r.name}"`)}` : ""}
-<p class="fc-fix">${x.engOwn[0]}<a href="https://search.google.com/search-console" target="_blank" rel="noopener">${x.engOwn[1]} <span aria-hidden="true">↗</span></a>${x.engOwn[2]}<a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">${x.engOwn[3]} <span aria-hidden="true">↗</span></a>${x.engOwn[4]}</p>
+<p class="fc-fix">${x.engOwn[0]}<a href="https://search.google.com/search-console" target="_blank" rel="noopener">${x.engOwn[1]} <span aria-hidden="true">↗</span></a>${x.engOwn[2]}<a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">${x.engOwn[3]} <span aria-hidden="true">↗</span></a>${x.engOwn[4]}<br>${x.engBrave[0]}<a href="https://search.brave.com/submit-url" target="_blank" rel="noopener">${x.engBrave[1]} <span aria-hidden="true">↗</span></a>${x.engBrave[2]}</p>
 </section>
 ${
   refs.length

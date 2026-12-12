@@ -142,6 +142,8 @@ describe("9가지 점검", () => {
     expect(ko).toContain("고친 뒤 언제 반영되나요");
     expect(ko).toContain(`href="https://www.google.com/search?q=${encodeURIComponent("site:spa-fc.example.com")}" target="_blank" rel="noopener"`);
     expect(ko).toContain("spa-fc.example.com 올리기");
+    expect(ko).toContain("Brave는 이런 등록 화면이 없어요.");
+    expect(ko).toContain('href="https://search.brave.com/submit-url" target="_blank" rel="noopener"');
     expect(ko).toContain("「주인 확인」이 자동으로 붙어요");
     expect(ko).toContain(`data-copy="이 도구를 MakerIndex에 올려 줘. ${BASE}/docs/agents 를 읽고 그대로 해."`);
   });
@@ -238,6 +240,9 @@ describe("화면", () => {
     expect(home).toContain('action="/ko/makers/check" method="post"');
     expect(home).toContain('formaction="/ko/submit" formmethod="get"');
     expect(home).toContain("이미 준비됐다면 바로 올리기 →");
+    // 첫 화면 번호 칸도 점검 항목과 같은 9개(12/12: 설명은 9가지인데 칸은 7개였음)
+    expect((/<ol class="check-steps"[\s\S]*?<\/ol>/.exec(home)?.[0].match(/<li>/g) ?? []).length).toBe(9);
+    expect(home).toContain("<b>9</b>MakerIndex 등록");
     expect(await (await ctx.fetchApp("/ko/makers/launch")).text()).toContain('href="/ko/makers/check"');
     expect(await (await ctx.fetchApp("/sitemap.xml")).text()).toContain(`${BASE}/makers/check`);
   });
