@@ -78,7 +78,7 @@ const C = {
     oneClick: "한 번 눌러 붙이기:",
     oneClickNote: "편집기가 열리고 붙일지 물어봐요. 허락하기 전에는 아무것도 설치되지 않아요.",
     oneLine: "Claude Code, 터미널에 한 줄(어느 폴더에서나 써요):",
-    ccNote: "왼쪽 Claude 커넥터를 이미 붙였다면, 같은 Claude 계정으로 로그인한 Claude Code에도 저절로 들어와요. 칠 것 없어요. /mcp로 보여요.",
+    ccNote: "왼쪽 Claude 커넥터를 이미 추가했다면, 같은 Claude 계정으로 로그인한 Claude Code에도 자동으로 들어와요. 따로 입력할 건 없어요. /mcp로 보여요.",
     codexLine: "Codex, 이 파일에 더하기:",
     configLine: "그 밖에 설정 파일로 붙이는 도구:",
     menuNote: "메뉴 이름은 Claude·ChatGPT 화면이 바뀌면 달라질 수 있어요. ChatGPT 앱 목록에도 올라가면 거기서 붙이는 법으로 이 안내를 바꿔요.",

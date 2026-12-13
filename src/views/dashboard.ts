@@ -125,16 +125,16 @@ const C = {
     guide: (key: string, base: string) =>
       `MakerIndex 에이전트 키: ${key}\nMakerIndex에 올릴 때 "Authorization: Bearer <키>"로 쓰세요. 안내: ${base}/docs/api\n내가 만든 도구만 올리세요. 처음 3건은 내가 승인해야 공개돼요.`,
     keyQuota: "새 에이전트는 첫 7일 동안 하루 3건까지 올릴 수 있어요. 그 뒤에는 하루 10건.",
-    pendingH: "승인 대기", newTool: "새 도구", edited: "고침",
+    pendingH: "승인 대기", newTool: "새 도구", edited: "수정",
     changedNote: (f: string[]) => (f.length > 2 ? `${f.length}곳이 바뀜` : `${withSubject(f.map((k) => FIELD_KO[k] ?? k).join("·"))} 바뀜`),
-    byEdit: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 고침${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`, by: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 올림${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`,
+    byEdit: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 수정${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`, by: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 올림${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`,
     view: "보기", reject: "거절", approve: "승인", noPending: "에이전트가 글을 올리면, 처음 3건은 여기서 확인하고 승인해요.",
     agentsH: "내 에이전트", agentCols: ["이름", "상태", "오늘 올림", "승인", "마지막 사용", ""],
     status: { active: "켜짐", paused: "멈춤", revoked: "지움" } as Record<string, string>,
     pause: "멈추기", resume: "다시 켜기", revoke: "지우기", never: "아직 없음", noAgents: "아직 에이전트가 없어요. 하나 추가하고 그 키를 내 AI에게 주세요.",
     activityH: "최근 활동", noActivity: "아직 없어요.",
-    toolsH: "내 도구", toolCols: ["도구", "상태", "주인 확인", "링크 확인", "판", "최근 30일", ""],
-    verifyLink: "소유 증명하기", manageLinks: ["고치기", "이력·되돌리기", "내리기"], manageEdit: "고치기",
+    toolsH: "내 도구", toolCols: ["도구", "상태", "소유자 확인", "링크 확인", "버전", "최근 30일", ""],
+    verifyLink: "소유자 확인하기", manageLinks: ["고치기", "이력·되돌리기", "내리기"], manageEdit: "고치기",
     tstatus: { pending: "승인 대기", published: "공개", hidden: "숨김" } as Record<string, string>,
     verified: (m: string | null) => `확인됨${m ? ` · ${{ github_repo: "GitHub", well_known_file: "사이트", dns: "DNS" }[m] ?? m}` : ""}`,
     notVerified: "확인 전", linkNever: "확인 전", linkOk: (d: string) => `${d} 정상`,
@@ -142,7 +142,7 @@ const C = {
     effectMore: "효과 자세히 보기",
     noTools: "아직 도구가 없어요. 에이전트가 올린 도구가 여기에 보여요.",
     note: "공개 목록에서 가져온 도구가 내 것이라면, 그 도구 페이지의 「내 도구예요」로 넘겨받을 수 있게 돼요.",
-    verifiedCount: (n: number) => `MakerIndex 전체의 주인 확인된 도구: ${n.toLocaleString("ko-KR")}개`,
+    verifiedCount: (n: number) => `MakerIndex 전체의 소유자 확인된 도구: ${n.toLocaleString("ko-KR")}개`,
     ago: (mins: number) => (mins < 1 ? "방금" : mins < 60 ? `${mins}분 전` : mins < 1440 ? `${Math.floor(mins / 60)}시간 전` : `${Math.floor(mins / 1440)}일 전`),
     act: (a: ActivityRow) => {
       const agent = a.actor_type === "repo" ? `GitHub 저장소 ${a.actor_id}` : a.agent_name ?? "에이전트";
@@ -157,21 +157,21 @@ const C = {
         case "tool.approve": return `${tool}를 승인함`;
         case "tool.reject": return `${tool}를 거절함`;
         case "tool.create": return `${agent}이(가) ${tool}를 올림 → ${st === "published" ? "공개" : st === "held" ? "MakerIndex 확인 중" : "승인 대기"}`;
-        case "tool.update": return `${agent}이(가) ${tool}를 고침`;
-        case "tool.edit_pending": return `${agent}이(가) ${tool}를 고침 → 승인 대기`;
+        case "tool.update": return `${agent}이(가) ${tool}를 수정함`;
+        case "tool.edit_pending": return `${agent}이(가) ${tool}를 수정함 → 승인 대기`;
         case "tool.hide": return `${agent}이(가) ${tool}를 숨김`;
-        case "tool.approve_edit": return `${tool} 고침을 승인함`;
-        case "tool.reject_edit": return `${tool} 고침을 거절함`;
-        case "tool.review_reject": return a.actor_type === "owner" ? "자동 검수가 내 고침을 거절함" : `자동 검수가 ${agent}의 글을 거절함`;
-        case "tool.owner_edit": return `${tool}를 직접 고침`;
-        case "tool.revert": return `${tool}를 예전 판으로 되돌림`;
-        case "tool.owner_hide": return `${tool}를 내림`;
+        case "tool.approve_edit": return `${tool} 수정을 승인함`;
+        case "tool.reject_edit": return `${tool} 수정을 거절함`;
+        case "tool.review_reject": return a.actor_type === "owner" ? "자동 검수가 내 수정을 거절함" : `자동 검수가 ${agent}의 글을 거절함`;
+        case "tool.owner_edit": return `${tool}를 직접 수정함`;
+        case "tool.revert": return `${tool}를 이전 버전으로 되돌림`;
+        case "tool.owner_hide": return `${tool} 게시를 중단함`;
         case "tool.owner_unhide": return `${tool}를 다시 공개함`;
-        case "tool.verify": return `${tool} 주인 확인됨`;
+        case "tool.verify": return `${tool} 소유자 확인됨`;
         case "tool.claim": return `${tool}를 넘겨받음`;
         case "tool.claimed_away": return `${tool}를 만든 사람이 증명하고 넘겨받음`;
         case "tool.reported": return `${tool}에 신고가 들어옴${a.detail?.includes('"hidden":true') ? "(확인 전까지 숨김)" : ""}`;
-        case "report.remove": return `신고로 MakerIndex가 ${tool}를 내림`;
+        case "report.remove": return `신고로 MakerIndex가 ${tool} 게시를 중단함`;
         case "report.dismiss": return `${tool} 신고는 문제없음으로 끝남`;
         case "held.approve": return `MakerIndex가 ${tool} 검수를 통과시킴`;
         case "held.reject": return `MakerIndex가 ${tool} 검수에서 거절함`;

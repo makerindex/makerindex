@@ -144,7 +144,7 @@ describe("9가지 점검", () => {
     expect(ko).toContain("spa-fc.example.com 올리기");
     expect(ko).toContain("Brave는 이런 등록 화면이 없어요.");
     expect(ko).toContain('href="https://search.brave.com/submit-url" target="_blank" rel="noopener"');
-    expect(ko).toContain("「주인 확인」이 자동으로 붙어요");
+    expect(ko).toContain("「소유자 확인」이 자동으로 붙어요");
     expect(ko).toContain(`data-copy="이 도구를 MakerIndex에 올려 줘. ${BASE}/docs/agents 를 읽고 그대로 해."`);
   });
 

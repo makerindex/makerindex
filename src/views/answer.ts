@@ -46,7 +46,7 @@ const A = {
     and: " and ",
   },
   ko: {
-    facts: { total: "공개된 도구", verified: "주인 확인됨", free: "무료", oss: "오픈소스", links: "링크 열림 (주마다 확인)" },
+    facts: { total: "공개된 도구", verified: "소유자 확인됨", free: "무료", oss: "오픈소스", links: "링크 열림 (주마다 확인)" },
     factsNote: "이 문단과 숫자는 카드에 적힌 사실을 세어서 자동으로 써요. AI가 쓴 글이나 평가가 아니에요.",
     link: { ok: (d: string) => `${d} 열림`, fail: (d: string) => `${d}부터 안 열림`, none: "확인 전" },
     linkCol: "링크 확인",
@@ -63,11 +63,11 @@ const A = {
       freemium: (names: string) => ` 무료로 시작하고 일부 기능이 유료인 도구: ${names}.`,
       noFree: "완전히 무료인 도구는 없어요.",
       allOs: (n: number) => `여기 있는 도구 ${n}개 모두 돼요.`,
-      verifiedHow: " 주인 확인은 도구 사이트(메타 태그·확인 파일), DNS 기록, GitHub 저장소로 증명해요.",
+      verifiedHow: " 소유자 확인은 도구 사이트(메타 태그·확인 파일), DNS 기록, GitHub 저장소로 증명해요.",
     },
     ev: {
       label: "근거",
-      verified: (d: string, how: string) => (d ? `주인 확인 ${d} (${how})` : `주인 확인 (${how})`),
+      verified: (d: string, how: string) => (d ? `소유자 확인 ${d} (${how})` : `소유자 확인 (${how})`),
       updated: (d: string) => `카드 갱신 ${d}`,
       byMaker: "만든 사람이 직접 올림",
       imported: "공개 목록에서 가져옴",
@@ -78,7 +78,7 @@ const A = {
     change: {
       added: (n: string) => `${n} 추가`,
       imported: (n: string) => `${n} 추가 (공개 목록에서 가져옴)`,
-      verified: (n: string) => `${n} 주인 확인`,
+      verified: (n: string) => `${n} 소유자 확인`,
       updated: (n: string) => `${n} 카드 갱신`,
     } as Record<ToolChange["what"], (n: string) => string>,
     and: ", ",
@@ -112,7 +112,7 @@ export function factsFor(tools: PublicTool[]): Facts {
 export function countsSentence(lang: Lang, f: Facts, opts: { skipVerified?: boolean } = {}): string {
   const parts: [number, string, string][] = [
     [f.free, "free", "무료가"],
-    [opts.skipVerified ? 0 : f.verified, "owner verified", "주인이 직접 확인한 도구가"],
+    [opts.skipVerified ? 0 : f.verified, "owner verified", "소유자가 직접 확인한 도구가"],
     [f.oss, "open source", "코드가 공개된 도구가"],
   ];
   const used = parts.filter(([n]) => n > 0);

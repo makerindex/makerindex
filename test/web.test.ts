@@ -34,7 +34,7 @@ describe("첫 화면", () => {
     const body = await (await get("/ko")).text();
     expect(body).toContain('<html lang="ko">');
     expect(body).toContain("도구 6개</span>");
-    expect(body).not.toContain("그중 주인 확인");
+    expect(body).not.toContain("그중 소유자 확인");
     expect(body).toContain('hreflang="en" href="https://makerindex.test/"');
   });
 });
@@ -113,10 +113,10 @@ describe("도구 페이지", () => {
     expect(body).toContain("MCP 목록에서 가져옴");
     expect(body).toContain('href="/ko/claim/sheet-sync"');
     expect(body).toContain("내려 달라고 요청");
-    for (const gone of ["주인 미확인", "아직 주인 확인 전", "가격 모름", "pill-warn", "warnbar"]) expect(body, gone).not.toContain(gone);
+    for (const gone of ["소유자 미확인", "아직 소유자 확인 전", "가격 모름", "pill-warn", "warnbar"]) expect(body, gone).not.toContain(gone);
     // 목록에서도 칩 없이, 아랫줄에 AI 요약
     const list = await (await get("/ko/tools?q=sheet")).text();
-    expect(list).not.toContain("주인 미확인");
+    expect(list).not.toContain("소유자 미확인");
     expect(list).toContain("AI 요약");
   });
 
@@ -325,7 +325,7 @@ describe("자리 한 문장과 표 한 줄(12/11 대표 결정 1번, 확정 시�
     expect([...desc].length).toBeLessThanOrEqual(160);
     const ko = await (await get("/ko")).text();
     expect(ko).toContain("<h1>내 서비스, AI가 찾을 수 있을까요?</h1>");
-    expect(ko).toContain("MakerIndex · AI가 작은 도구를 찾는 곳");
+    expect(ko).toContain("MakerIndex · AI가 개인 개발자의 도구를 찾는 곳");
     expect(ko).toContain("무료 점검");
     expect(ko).toContain("도구를 찾고 있나요?");
     expect(ko).not.toContain("만드는 사람이세요?");

@@ -116,9 +116,9 @@ describe("웹 등록 화면", () => {
     expect(check.status).toBe(200);
     const screen = await check.text();
     expect(screen).toContain("확인 통과");
-    expect(screen).toContain("@sub-maker = 저장소 주인");
+    expect(screen).toContain("@sub-maker = 저장소 소유자");
     expect(screen).toContain("라이선스 MIT");
-    expect(screen).toContain("공개하면 주인 확인됨");
+    expect(screen).toContain("공개하면 소유자 확인됨");
     // 시험 환경엔 AI가 없어 직접 채우는 초안
     expect(screen).toContain("AI가 초안을 쓰지 못했어요");
     expect(screen).toContain(`<option value="https://sub-home-${u}.example" selected>`);
@@ -180,7 +180,7 @@ describe("웹 등록 화면", () => {
     const screen = await check.text();
     expect(screen).toContain("사이트가 열려요");
     expect(screen).toContain("Tidy Logs — readable server logs");
-    expect(screen).toContain("공개하면 「직접 올림 · 주인 확인 전」");
+    expect(screen).toContain("공개하면 「직접 올림 · 소유자 확인 전」");
     expect(screen).toContain("남이 만든 도구는 올리지 마세요");
     expect(screen).toContain(`<input type="hidden" name="repo" value="${site}">`);
     expect(screen).toContain(`<option value="${site}" selected>`);
@@ -229,7 +229,7 @@ describe("웹 등록 화면", () => {
     fakeGithub({ [repo]: { ownerId: "999", type: "Organization", readme: README } });
     const screen = await (await post("/submit/check", { hl: "ko", repo: `https://github.com/${repo}` }, me.cookie)).text();
     expect(screen).toContain("단체·다른 계정의 저장소");
-    expect(screen).toContain("공개하면 「직접 올림 · 주인 확인 전」");
+    expect(screen).toContain("공개하면 「직접 올림 · 소유자 확인 전」");
     const done = await post("/submit/publish", {
       hl: "ko",
       repo: `https://github.com/${repo}`,

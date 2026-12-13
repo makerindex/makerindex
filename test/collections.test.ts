@@ -47,7 +47,7 @@ describe("모음이 생기는 조건", () => {
     for (const s of ["상황별로 고르기", "한눈에 비교", "하나씩 보기", "이 모음은 이렇게 만들어져요", "돈 받고 넣거나 순서를 바꾼 도구는 없어요", '"@type":"ItemList"']) expect(body).toContain(s);
     // 순서: 주인 확인 먼저
     const first = body.indexOf('<ol class="rlist">');
-    expect(body.slice(first, first + 600)).toContain("주인 확인됨");
+    expect(body.slice(first, first + 600)).toContain("소유자 확인됨");
   });
 
   it("모음 전체·도구 페이지·도구 찾기·사이트맵에서 이어진다", async () => {

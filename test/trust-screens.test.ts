@@ -81,7 +81,7 @@ describe("도구 관리 화면", () => {
     const res = await get(`/ko/dashboard/tools/${t.slug}`, me.cookie);
     expect(res.status).toBe(200);
     const body = await res.text();
-    for (const s of [`${t.card.name} 관리`, "카드 고치기", "판 이력", "처음 올림", "이 도구 내리기", "소유 증명하기", "효과 보기"]) expect(body).toContain(s);
+    for (const s of [`${t.card.name} 관리`, "카드 고치기", "버전 기록", "처음 올림", "이 도구 내리기", "소유자 확인하기", "효과 보기"]) expect(body).toContain(s);
   });
 
   it("저장·잘못된 칸·남의 사이트에서 온 요청", async () => {
@@ -161,7 +161,7 @@ describe("주인 증명·넘겨받기 화면", () => {
     const res = await post(`/dashboard/tools/${t.slug}/verify/well_known_file`, { hl: "ko" }, me.cookie);
     expect(await res.text()).toContain("아직 못 찾았어요.");
     const theirs = await tool((await owner()).id, { ownership: "verified" });
-    expect(await (await get(`/ko/dashboard/tools/${theirs.slug}/verify`, me.cookie)).text()).toContain("이미 다른 주인이 확인한 도구예요");
+    expect(await (await get(`/ko/dashboard/tools/${theirs.slug}/verify`, me.cookie)).text()).toContain("이미 다른 소유자가 확인한 도구예요");
   });
 });
 
@@ -169,12 +169,12 @@ describe("신고 화면", () => {
   it("로그인 없이: 내림 요청은 이메일 필요, 접수되면 번호와 숨김 안내", async () => {
     const t = await tool(null, { source: "import_github" });
     const form = await (await get(`/ko/report?tool=${t.slug}&kind=takedown`)).text();
-    expect(form).toContain("신고·내림 요청");
+    expect(form).toContain("신고·게시 중단 요청");
     expect(form).toMatch(/value="takedown" required checked/);
     expect((await get("/ko/report?tool=no-such")).status).toBe(404);
     const noEmail = await post("/report", { hl: "ko", tool: t.slug, kind: "takedown", note: "mine", email: "" });
     expect(noEmail.status).toBe(422);
-    expect(await noEmail.text()).toContain("내림 요청은 답장 받을 이메일이 꼭 필요해요");
+    expect(await noEmail.text()).toContain("게시 중단 요청은 답장 받을 이메일이 꼭 필요해요");
     const ok = await post("/report", { hl: "ko", tool: t.slug, kind: "takedown", note: "mine", email: "maker@example.com" });
     const body = await ok.text();
     expect(body).toMatch(/접수 번호 R-[A-Z0-9]{4}/);
@@ -193,7 +193,7 @@ describe("관리 화면", () => {
     expect((await get("/admin")).status).toBe(302);
     const boss = await owner(true);
     const page = await (await get("/admin", boss.cookie)).text();
-    expect(page).toContain("신고·내림 요청");
+    expect(page).toContain("신고·게시 중단 요청");
     expect(page).toContain(t.card.name);
     expect(page).toContain("「please remove」");
     expect(page).toContain("가져온 도구 · 자동으로 숨김");
@@ -208,7 +208,7 @@ describe("관리 화면", () => {
 });
 
 describe("대시보드 단추", () => {
-  it("내 도구 표에 소유 증명하기·고치기·이력·내리기", async () => {
+  it("내 도구 표에 소유자 확인하기·고치기·이력·내리기", async () => {
     const me = await owner();
     const t = await tool(me.id);
     const body = await (await get("/ko/dashboard", me.cookie)).text();

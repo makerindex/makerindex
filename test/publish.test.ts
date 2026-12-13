@@ -376,7 +376,7 @@ describe("대시보드의 고침 항목(확정 시안대로)", () => {
     const { token } = await createSession(ctx.env.DB, owner.id, "dev");
     const cookie = `mi_session=${token}`;
     const htmlText = await (await ctx.fetchApp("/ko/dashboard", { headers: { cookie } })).text();
-    expect(htmlText).toContain('class="tag tag-edit">고침<');
+    expect(htmlText).toContain('class="tag tag-edit">수정<');
     expect(htmlText).toContain("한 줄 설명이 바뀜");
     expect(htmlText).toContain(`class="was">${first.tagline}<`);
     const action = /action="(\/dashboard\/tools\/[^"]+\/edits\/\d+\/approve)"/.exec(htmlText)?.[1];

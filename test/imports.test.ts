@@ -109,8 +109,8 @@ describe("레지스트리 가져오기", () => {
 
     // 공개 페이지에 「MCP 목록에서 가져옴」과 AI 요약 안내로(「주인 미확인」 표시는 12/11에 뺌)
     const page = await (await ctx.fetchApp(`/ko/tools/${good?.slug}`)).text();
-    expect(page).not.toContain("주인 미확인");
-    expect(page).not.toContain("주인 확인됨");
+    expect(page).not.toContain("소유자 미확인");
+    expect(page).not.toContain("소유자 확인됨");
     expect(page).toContain("MCP 목록에서 가져옴");
     expect(page).toContain("공개 목록에서 가져와 AI가 요약한 정보예요");
   });

@@ -59,11 +59,11 @@ export function toolAnswerText(lang: Lang, tool: PublicTool, verifiedAt: string 
     if (tool.open_source) out.push(`코드가 공개돼 있어요${tool.license ? `(${tool.license})` : ""}.`);
     if (verified) {
       const d = formatDate(lang, verifiedAt);
-      out.push(`${imported ? "공개 목록에서 가져온 뒤 만든 사람이" : "만든 사람이 직접 올렸고,"} ${d ? `${d}에 ` : ""}주인 확인${how ? `(${how})` : ""}을 마쳤어요.`);
+      out.push(`${imported ? "공개 목록에서 가져온 뒤 만든 사람이" : "만든 사람이 직접 올렸고,"} ${d ? `${d}에 ` : ""}소유자 확인${how ? `(${how})` : ""}을 마쳤어요.`);
     } else if (imported) {
       out.push(`공개 목록(${where})에서 가져와 AI가 요약한 정보예요.`);
     } else {
-      out.push("만든 사람이 올렸고, 주인 확인은 아직이에요.");
+      out.push("만든 사람이 올렸고, 소유자 확인은 아직이에요.");
     }
     const parts: string[] = [];
     if (tool.link_fail_since) parts.push(`대표 링크가 ${formatDate(lang, tool.link_fail_since)}부터 열리지 않고`);

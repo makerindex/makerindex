@@ -168,7 +168,7 @@ describe("사실 모으기", () => {
 
   it("도구 페이지·API에 사실과 「확인하지 않은 것」을 싣는다", async () => {
     const good = await page("good");
-    expect(good).toContain("받기 전에 볼 것");
+    expect(good).toContain("설치 전 확인 사항");
     expect(good).toContain("지금 버전(1.2.3)에 악성·취약점 신고 기록 없음");
     expect(good).toContain("설치할 때 스크립트가 자동으로 실행돼요");
     expect(good).toContain("postinstall: node install.js");
@@ -200,7 +200,7 @@ describe("사실 모으기", () => {
     expect(await page("old")).toContain("저장소가 보관됐어요");
     // 확인할 것이 없으면 줄을 지어내지 않고 「확인하지 않은 것」만
     const none = await page("none");
-    expect(none).toContain("받기 전에 볼 것");
+    expect(none).toContain("설치 전 확인 사항");
     expect(none).not.toContain("bi-list");
     expect(none).toContain("코드가 공개되지 않아 볼 수 없어요 · 서버가 받은 내용을 어디에 쓰는지 · 만든 사람의 신원 · 다음 업데이트");
 

@@ -62,7 +62,7 @@ describe("도구 페이지 첫 문단", () => {
     expect(ko).toContain("어떤 도구인가요?");
     expect(ko).toContain("Windows·macOS에서 쓰는 앱이에요.");
     expect(ko).toContain("무료로 시작할 수 있고 일부 기능은 유료예요.");
-    expect(ko).toContain("주인 확인(DNS 기록)을 마쳤어요.");
+    expect(ko).toContain("소유자 확인(DNS 기록)을 마쳤어요.");
     expect(ko).toContain("대표 링크는");
     expect(ko).toMatch(/chip chip-dashed">Cronitor</);
     expect(ko).toContain('"@type":"FAQPage"');
@@ -136,7 +136,7 @@ describe("주인 확인 배지", () => {
 
     const unverified = await tool({ ownership: "unverified" });
     const m2 = await (await ctx.fetchApp(`/ko/dashboard/tools/${unverified}`, { headers: { cookie: `mi_session=${token}` } })).text();
-    expect(m2).toContain("배지는 주인 확인을 마친 도구만 달 수 있어요.");
+    expect(m2).toContain("배지는 소유자 확인을 마친 도구만 달 수 있어요.");
     expect(m2).not.toContain("data-copy-from");
   });
 });

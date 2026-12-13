@@ -75,7 +75,7 @@ ${o.jsonLd ? jsonLdTag(o.jsonLd) : ""}
 <div class="wrap bar">
 <a class="logo" href="${pathFor(o.lang, "/")}">${LOGO}<span>MakerIndex</span>${o.ownerBar?.badge ? html`<span class="admin-badge">${o.ownerBar.badge}</span>` : ""}</a>
 ${o.ownerBar
-    ? html`<nav class="nav" aria-label="${o.lang === "ko" ? "주인 메뉴" : "Owner"}">${o.ownerBar.links.map(([href, label], i) => html`<a href="${href}"${i === (o.ownerBar!.current ?? 0) ? raw(' aria-current="page"') : ""}>${label}</a>`)}</nav>
+    ? html`<nav class="nav" aria-label="${o.lang === "ko" ? "소유자 메뉴" : "Owner"}">${o.ownerBar.links.map(([href, label], i) => html`<a href="${href}"${i === (o.ownerBar!.current ?? 0) ? raw(' aria-current="page"') : ""}>${label}</a>`)}</nav>
 <span class="who">${o.ownerBar.name} · ${o.ownerBar.via}</span>
 <form method="post" action="/auth/logout" class="inline"><button class="btn btn-ghost btn-sm" type="submit">${o.ownerBar.logout}</button></form>`
     : html`<nav class="nav" aria-label="${o.lang === "ko" ? "주요 메뉴" : "Main"}">

@@ -90,7 +90,7 @@ const C = {
     ] as const,
     times: (n: number) => html`${n.toLocaleString("ko-KR")}<span> 번</span>`,
     prev: (days: number, n: number) => `이전 ${days}일 ${n.toLocaleString("ko-KR")}번`,
-    since: (d: string) => `${d}부터 센 숫자`,
+    since: (d: string) => `${d}부터 집계한 숫자`,
     chartDaily: "하루마다 검색에 나온 횟수",
     chartWeekly: "주마다 검색에 나온 횟수",
     tipDefault: "막대에 마우스를 올리면 그날 숫자가 보여요",
@@ -113,7 +113,7 @@ const C = {
     cantP: "그래서 「AI가 N번 추천했어요」, 「AI 순위 N위」 같은 말은 쓰지 않아요. 같은 질문에도 AI가 고르는 목록은 매번 달라요.",
     askH: "내 AI에게 물어봐도 돼요",
     askP: "같은 숫자를 내 AI도 읽을 수 있어요. 「MakerIndex 홍보 잘 되고 있어?」라고 물어보세요.",
-    askNote: "주인과 주인의 에이전트만 에이전트 키로 볼 수 있어요. 남들이 쓰는 도구 찾기 MCP와는 따로예요.",
+    askNote: "소유자와 소유자의 에이전트만 에이전트 키로 볼 수 있어요. 남들이 쓰는 도구 찾기 MCP와는 따로예요.",
   },
 };
 
