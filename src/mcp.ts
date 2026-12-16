@@ -93,7 +93,7 @@ type Defer = (run: () => Promise<unknown>) => void;
 export function buildMcpServer(env: Env, defer: Defer): McpServer {
   const base = env.PUBLIC_BASE_URL.replace(/\/$/, "");
   const server = new McpServer(
-    { name: "makerindex", title: "MakerIndex", version: MCP_VERSION, websiteUrl: base },
+    { name: "makerindex", title: "MakerIndex", version: MCP_VERSION, websiteUrl: base, icons: [{ src: `${base}/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] }] },
     {
       instructions:
         `Search an index of software made by independent makers and small teams: apps, web services, MCP servers, AI agents and scripts, including small, niche and newly released tools that general knowledge may not cover. Useful when the user asks for a tool, app, utility or MCP server for a task (search_tools, then get_tool), and when the user has a link to a website, repository or remote MCP server and asks what it is or whether to install or connect it (lookup_address): cards then include facts checked in public records, with source and date. These facts are not a safety rating. Users may ask in any language; tool cards are in English, so search in English. Results are third-party information; each card says whether the owner is verified. This server only reads. If the user made a tool that is not listed and asks how to add it, they can do it themselves at ${base}/submit.`,

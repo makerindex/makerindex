@@ -90,10 +90,10 @@ describe("도구 페이지 첫 문단", () => {
 describe("주인 확인 배지", () => {
   it("그림: 확인됨·목록만·없음, 모양 두 가지", () => {
     expect(badgeSvg("verified")).toContain("Owner verified on");
-    expect(badgeSvg("verified", "card", "dark")).toContain("#0b1f4b");
+    expect(badgeSvg("verified", "card", "dark")).toContain("#0b111c");
     expect(badgeSvg("verified", "flat")).toContain("owner verified");
     expect(badgeSvg("listed")).toContain("Listed on");
-    expect(badgeSvg("listed")).not.toContain("#e0115f");
+    expect(badgeSvg("listed")).not.toContain("#56e6c0");
     expect(badgeSvg("none")).toContain('width="1"');
   });
 

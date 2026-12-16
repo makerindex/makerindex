@@ -1,6 +1,7 @@
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
 import { type Lang, pathFor, t } from "../i18n";
+import { ICON_LINKS, markDark, shareImage } from "./brand";
 import { SITE_CSS, fingerprint } from "./css";
 
 export type Html = HtmlEscapedString | Promise<HtmlEscapedString>;
@@ -25,10 +26,8 @@ export interface PageOptions {
   ownerBar?: { name: string; via: string; logout: string; links: [string, string][]; current?: number; badge?: string };
 }
 
-// 로고: 아이콘 시안 B(12/10 확정, design/mockup-v1/Icon.dc.html) — 네모 넷, 하나만 분홍. 아이콘 파일은 public/favicon.svg 등
-const LOGO = raw(
-  `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="#e0115f"/><rect x="16" y="2" width="12" height="12" rx="2.5" fill="#fff"/><rect x="2" y="16" width="12" height="12" rx="2.5" fill="#fff"/><rect x="16" y="16" width="12" height="12" rx="2.5" fill="#fff"/></svg>`,
-);
+// 머리글 로고: 확정 심볼 E안(12/16). 모양과 색은 brand.ts
+const LOGO = raw(`<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">${markDark}</svg>`);
 
 // 「주소 복사」 단추만 쓰는 작은 스크립트(/static/app.js). 그 밖의 화면은 스크립트 없이 돈다
 export const APP_JS = `document.addEventListener("click",function(e){var b=e.target.closest("[data-copy],[data-copy-from]");if(!b||!navigator.clipboard)return;var f=b.getAttribute("data-copy-from"),s=f?(document.getElementById(f)||{}).value:b.getAttribute("data-copy");if(!s)return;navigator.clipboard.writeText(s).then(function(){var o=b.textContent;b.textContent=b.getAttribute("data-copied")||o;setTimeout(function(){b.textContent=o},1500)})});document.addEventListener("change",function(e){var c=e.target,id=c&&c.getAttribute&&c.getAttribute("data-swap");if(!id)return;var a=document.getElementById(id);if(a)a.value=a.getAttribute(c.checked?"data-alt":"data-main")});document.addEventListener("mouseover",function(e){var o=document.getElementById("chart-tip");if(!o)return;var b=e.target.closest&&e.target.closest("[data-tip]");o.textContent=b?b.getAttribute("data-tip"):o.getAttribute("data-default")});`;
@@ -52,9 +51,7 @@ export function page(o: PageOptions) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${raw(ICON_LINKS)}
 <title>${o.title}</title>
 <meta name="description" content="${o.description}">
 ${o.noindex ? raw('<meta name="robots" content="noindex">') : ""}
@@ -66,6 +63,7 @@ ${o.noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <meta property="og:description" content="${o.description}">
 <meta property="og:url" content="${abs(o.lang)}">
 <meta property="og:site_name" content="MakerIndex">
+${raw(shareImage(o.baseUrl))}
 <link rel="stylesheet" href="/static/site.css?v=${CSS_V}">
 ${o.jsonLd ? jsonLdTag(o.jsonLd) : ""}
 </head>
