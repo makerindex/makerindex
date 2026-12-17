@@ -141,8 +141,10 @@ describe("보관·되돌리기(예약 작업)", () => {
 describe("보관 예정 안내", () => {
   const base = { status: "published", archived_at: null, archive_reason: null, still_using_at: null, link_fail_since: null };
   it("조용함: 14일 전부터 D-n, 그 전이나 최근 쓰였으면 없음", () => {
+    // 고친 날을 같은 「지금」에서 뺀다. 따로 재면 1ms 차이로 하루가 더 세어질 때가 있다
     const now = new Date();
-    expect(archiveNotice({ ...base, updated_at: ago(355) }, false, now)).toMatchObject({ state: "soon", reason: "quiet", daysLeft: 10 });
+    const edited = new Date(now.getTime() - 355 * DAY).toISOString();
+    expect(archiveNotice({ ...base, updated_at: edited }, false, now)).toMatchObject({ state: "soon", reason: "quiet", daysLeft: 10 });
     expect(archiveNotice({ ...base, updated_at: ago(300) }, false, now)).toBeNull();
     expect(archiveNotice({ ...base, updated_at: ago(355) }, true, now)).toBeNull();
     expect(archiveNotice({ ...base, updated_at: ago(355), still_using_at: ago(30) }, false, now)).toBeNull();
@@ -183,17 +185,17 @@ describe("기본 결과에서 빼기·보관된 도구도 보기", () => {
 
   it("도구 찾기 화면: 「보관된 도구도 보기」 칸과 보관 표시", async () => {
     const page = await (await ctx.fetchApp(`/ko/tools?q=zebrafinch${U}&archived=1`)).text();
-    expect(page).toContain("보관된 도구도 보기");
+    expect(page).toContain("보관된 소프트웨어도 보기");
     expect(page).toContain("보관됨 · 링크가 안 열림");
     expect(page).toContain('name="archived" value="1" checked');
   });
 
-  it("보관된 도구 페이지는 남고, 보관 띠와 살아 있음 신호를 보여 준다", async () => {
+  it("보관된 도구 페이지는 남고, 보관 띠와 관리 상태를 보여 준다", async () => {
     const res = await ctx.fetchApp(`/ko/tools/${archivedSlug}`);
     expect(res.status).toBe(200);
     const page = await res.text();
-    expect(page).toContain("보관된 도구예요. 대표 링크가");
-    expect(page).toContain("살아 있음 신호");
+    expect(page).toContain("보관된 소프트웨어예요. 대표 링크가");
+    expect(page).toContain("관리 상태");
     expect(page).toContain("부터 안 열림");
     const en = await (await ctx.fetchApp(`/tools/${archivedSlug}`)).text();
     expect(en).toContain("This tool is archived.");

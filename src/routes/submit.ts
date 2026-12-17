@@ -7,7 +7,9 @@ import { takeQuota } from "../db/publish";
 import type { Env } from "../env";
 import { type Lang, pathFor } from "../i18n";
 import { reviewCard } from "../lib/review";
+import { designLevel } from "../lib/design";
 import { type SubmitView, submitPage } from "../views/submit";
+import { submitPageV2 } from "../views/v2/join";
 import { currentOwner, sameOrigin } from "./auth";
 
 type C = Context<{ Bindings: Env }>;
@@ -20,6 +22,9 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 2000) : "
 async function render(c: C, lang: Lang, view: SubmitView, status: 200 | 422 = 200) {
   const owner = view.kind === "login" ? null : await currentOwner(c);
   c.header("Cache-Control", "no-store");
+  // 새 디자인 2단계: 첫 화면(로그인 전·후)은 안내를 겸한 새 페이지, 초안 고치기부터는 아래 화면
+  if (designLevel(c.env) === 2 && (view.kind === "login" || view.kind === "start"))
+    return c.html(submitPageV2({ lang, baseUrl: baseUrl(c), loggedIn: Boolean(owner), signedIn: Boolean(owner), who: owner ? `GitHub @${owner.github_login ?? owner.display_name ?? ""}` : "", repo: view.repo ?? "" }), status);
   return c.html(submitPage({ lang, baseUrl: baseUrl(c), owner, view }), status);
 }
 
@@ -63,7 +68,7 @@ export function registerSubmit(app: App) {
     });
     // 확인 전(직접 올림)으로 공개됐으면 바로 주인 확인 화면으로: 확인 한 줄만 남았다고 알린다
     if (r.ok && !r.verified && r.state === "published") return c.redirect(`${pathFor(lang, `/dashboard/tools/${r.slug}/verify`)}?posted=1`, 303);
-    if (r.ok) return render(c, lang, { kind: "done", slug: r.slug, state: r.state, verified: r.verified });
+    if (r.ok) return render(c, lang, { kind: "done", slug: r.slug, state: r.state, verified: r.verified, ...(clean.url ? { url: String(clean.url) } : {}) });
     if ("stop" in r) return render(c, lang, { kind: "stop", repo: str(form.repo), code: r.stop.code, ...(r.stop.slug ? { slug: r.stop.slug } : {}) }, 422);
     return render(c, lang, { kind: "draft", facts: r.facts, draft: draftFromForm(clean, r.facts), error: { code: r.code, ...(r.fields ? { fields: r.fields } : {}), ...(r.slug ? { slug: r.slug } : {}) } }, 422);
   });

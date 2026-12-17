@@ -3,6 +3,8 @@
 import { html } from "hono/html";
 import type { AdminOverview, OpenReport } from "../db/admin";
 import type { Owner } from "../db/owners";
+import { type Order, doneBy, jobOf, openTrouble, startBy } from "../db/orders";
+import type { SearchLink } from "../db/search-link";
 import { t } from "../i18n";
 import { cautionTopics } from "../lib/cautions";
 import { page } from "./layout";
@@ -37,7 +39,12 @@ function remaining(due: string, now: number): { label: string; cls: string } {
   return { label: `${h}시간 남음`, cls: "" };
 }
 
-export function adminPage(o: { baseUrl: string; admin: Owner & { provider: string }; data: AdminOverview; now?: number }) {
+/** 조사 주문 목록. url은 고객의 주문 주소, why는 환불하거나 확인해야 하는 까닭 */
+/** 메일 연결(Cloudflare Email Sending). on: 배포 설정에 연결이 있음, said: 시험 메일 결과 */
+export type MailAdmin = { on: boolean; said?: string; bad?: boolean };
+export type OrderAdmin = { list: { order: Order; url: string; why: string | null }[]; drafts: number; find?: string; said?: string; bad?: boolean };
+
+export function adminPage(o: { baseUrl: string; admin: Owner & { provider: string }; data: AdminOverview; now?: number; search?: { links: SearchLink[]; made?: string; bad?: boolean }; orders?: OrderAdmin; mail?: MailAdmin }) {
   const now = o.now ?? Date.now();
   const d = o.data;
   const m = t("ko");
@@ -91,7 +98,7 @@ ${canSuspend ? post(`/admin/owners/${r.owner_id}/suspend`, "소유자 정지", "
 <article class="num-card"><h2>열린 신고</h2><p class="big">${d.reports.length}</p><p class="tiny ${firstLeft?.cls === "late" || firstLeft?.cls === "soon" ? "late-t" : "mut"}">${firstLeft ? `가장 급한 것: ${firstLeft.label}` : "없음"}</p></article>
 <article class="num-card"><h2>AI 보류</h2><p class="big">${d.held.length}</p><p class="tiny mut">공개 안 된 채 기다리는 중</p></article>
 <article class="num-card"><h2>정지된 소유자</h2><p class="big">${d.suspended.length}</p><p class="tiny mut">정지하면 도구가 숨겨지고 키도 못 써요</p></article>
-<article class="num-card"><h2>소유자 확인된 도구</h2><p class="big">${d.verifiedCount.toLocaleString("ko-KR")}</p><p class="tiny mut">1,000개가 되면 수익 재논의</p></article>
+<article class="num-card"><h2>소유자 확인된 도구</h2><p class="big">${d.verifiedCount.toLocaleString("ko-KR")}</p><p class="tiny mut">만든 사람이 증명을 마친 도구</p></article>
 </section>
 
 <section class="card" id="reports">
@@ -130,6 +137,67 @@ ${d.suspended.map(
 <p class="small mut">정지하면 그 소유자의 공개 도구가 모두 숨겨지고, 로그인과 에이전트 키도 멈춰요. 풀면 정지 때 숨겼던 도구가 다시 보여요.</p>
 </section>
 
+<section class="card" id="check-stats">
+<h2>무료 점검 통계에서 지우기</h2>
+<p class="small mut">메일로 「통계에서 빼 달라」는 요청을 받으면 도메인을 넣으세요. 그 도메인의 기록을 모두 지워요(주소는 저장돼 있지 않아서 도메인으로만 찾아요).</p>
+<form method="post" action="/admin/check-stats/forget" class="form"><input name="domain" type="text" maxlength="300" required aria-label="도메인" placeholder="example.com"><button class="btn" type="submit">지우기</button></form>
+</section>
+
+${o.mail
+    ? html`<section class="card" id="mail">
+<h2>메일</h2>
+<p class="small mut">${o.mail.on ? "주문 메일을 보낼 수 있어요. 보내는 주소와 대표 알림을 받는 주소는 hello@makerindex.dev예요." : "메일 연결이 없어서 주문 메일을 보내지 않아요. 고객은 주문 페이지 주소로, 대표는 이 화면으로 같은 내용을 봐요."}</p>
+${o.mail.said ? html`<p class="${o.mail.bad ? "late-t" : "quote"}" role="status">${o.mail.said}</p>` : ""}
+${o.mail.on ? post("/admin/mail-test", "나에게 시험 메일 보내기") : ""}
+</section>`
+    : ""}
+
+${o.orders
+    ? html`<section class="card" id="orders">
+<h2>조사 주문</h2>
+<p class="small mut">결제한 주문이에요. 결제 전인 신청은 ${o.orders.drafts}건이고, 30일 뒤에 지워져요.</p>
+${o.orders.said ? html`<p class="${o.orders.bad ? "late-t" : "quote"}" role="status">${o.orders.said}</p>` : ""}
+<form method="get" action="/admin#orders" class="form search-make"><input name="order" type="text" maxlength="40" value="${o.orders.find ?? ""}" aria-label="주문 번호" placeholder="MI-20261216-ABC123"><button class="btn btn-sm" type="submit">주문 찾기</button>${o.orders.find ? html`<a class="btn btn-sm" href="/admin#orders">모두 보기</a>` : ""}</form>
+${o.orders.list.length ? "" : html`<p class="small mut">${o.orders.find ? "그 번호의 주문이 없어요. 결제하지 않은 신청은 여기에 나오지 않아요." : "아직 결제한 주문이 없어요."}</p>`}
+${o.orders.list.map(({ order: x, url, why }) => {
+        // 표준으로 올린 주문은 처음 결제와 차액을 더한 금액을 받았고, 환불도 둘 다 돌려준다
+        const cash = (n: number) => (x.currency === "KRW" ? `${n.toLocaleString("en-US")}원` : `$${(n / 100).toFixed(2)}`), up = x.up_ref ? (x.up_amount ?? 0) : 0;
+        const no = x.id.toUpperCase(), money = x.currency ? cash((x.amount ?? 0) + up) : "결제 전", plus = up ? ` (표준으로 올린 차액 ${cash(up)} 포함)` : "";
+        const when = (iso: string) => fmt.format(new Date(iso));
+        const state = { draft: "결제 전", paid: "시작 전", started: "조사할 것", done: "끝남", refunded: "환불함" }[x.state];
+        const due = x.state === "paid" ? `${when(startBy(x))}까지 시작할 수 있음` : x.state === "started" ? `${when(doneBy(x))}까지 리포트를 드려야 함 (${remaining(doneBy(x), now).label})` : x.state === "done" ? `${when(x.done_at!)}에 드림` : x.state === "refunded" ? `${when(x.refunded_at!)}에 환불함` : "";
+        return html`<article class="pitem order-item"><div class="body"><div class="line"><strong>${x.name}</strong><span class="tag">${state}</span><span class="tag">${x.plan === "basic" ? "기본" : "표준"}</span><span class="tag">${x.lang === "ko" ? "한국어" : "영어"}</span></div>
+<p class="small mut">${no} · ${new URL(x.site).hostname} · ${money}${plus}${due ? ` · ${due}` : ""}</p>
+<p class="small mut">${x.email}${x.owner_agreed_at ? " · 소유자 확인과 점검 동의 완료" : ""}${x.search_token ? " · 검색 자료 연결 화면을 엶" : ""}</p>
+${why ? html`<p class="late-t">${why}</p>` : ""}${x.trouble && !openTrouble(x) ? html`<p class="small mut">${x.trouble}</p>` : ""}
+${x.state === "started" || x.state === "done" ? html`<form method="post" action="/admin/orders/${x.id}/done" enctype="multipart/form-data" class="form search-make"><input name="file" type="file" accept=".ndjson" required aria-label="${no} 리포트 파일(report/upload.ndjson)"><button class="btn btn-sm" type="submit">${x.state === "done" ? "리포트 바꾸기" : "리포트 올리고 끝내기"}</button></form>` : ""}
+${(x.state === "done" || x.state === "refunded") && x.questions.length ? html`<form method="post" action="/admin/orders/${x.id}/erase" class="inline">${x.state === "done" && x.report_url ? html`<a class="btn btn-sm" href="${url}/report">리포트 보기</a>` : ""} <label class="small"><input type="checkbox" name="sure" value="1" required> 고객이 지워 달라고 했어요</label> <button class="btn btn-sm" type="submit">${x.report_url ? "리포트 지우기" : "조사 내용 지우기"}</button></form>` : ""}
+${x.payment_ref && x.state !== "refunded" ? html`<form method="post" action="/admin/orders/${x.id}/refund" class="inline"><label class="small"><input type="checkbox" name="sure" value="1" required> ${money} 전액 환불을 확인했어요</label> <button class="btn btn-sm" type="submit">전액 환불</button></form>` : ""}</div>
+<div class="acts"><button class="btn btn-sm" type="button" data-copy="${JSON.stringify(jobOf(x), null, 2)}" data-copied="복사했어요">조사 파일 복사</button><button class="btn btn-sm" type="button" data-copy="${url}" data-copied="복사했어요">주문 주소 복사</button>${openTrouble(x) ? post(`/admin/orders/${x.id}/seen`, "확인했어요") : ""}</div></article>`;
+      })}
+</section>`
+    : ""}
+
+${o.search
+    ? html`<section class="card" id="search">
+<h2>검색 자료 연결</h2>
+<p class="small mut">조사 고객에게 보낼 링크를 만들어요. 고객이 그 링크에서 Google이나 Bing을 연결하면 등록된 페이지 수를 한 번 읽어요. 링크와 읽은 숫자는 30일 뒤에 지워져요.</p>
+${o.search.made ? html`<p class="quote">${o.search.made}</p><p><button class="btn btn-pink btn-sm" type="button" data-copy="${o.search.made}" data-copied="복사했어요">링크 복사</button> <span class="small mut">이 링크는 지금만 보여요. 복사해서 고객에게 보내 주세요.</span></p>` : ""}
+${o.search.bad ? html`<p class="late-t">주문 이름과 https로 열리는 사이트 주소를 적어 주세요.</p>` : ""}
+<form method="post" action="/admin/search-links" class="form search-make"><input name="label" type="text" maxlength="60" required aria-label="주문 이름" placeholder="주문 이름"><input name="site" type="text" maxlength="300" required aria-label="사이트 주소" placeholder="사이트 주소"><select name="lang" aria-label="고객이 볼 언어"><option value="ko">한국어</option><option value="en">영어</option></select><button class="btn btn-sm" type="submit">링크 만들기</button></form>
+${o.search.links.map((x) => {
+        const data = { site: x.site, google: x.google?.state === "done" ? x.google : null, bing: x.bing?.state === "done" ? x.bing : null };
+        const say = (s?: string) => (s === "done" ? "읽음" : s === "reading" ? "읽는 중" : s === "nodata" ? "아직 숫자 없음" : s === "nosite" ? "그 계정에 사이트 없음" : s ? "실패" : "아직");
+        return html`<article class="pitem"><div class="body"><div class="line"><strong>${x.label}</strong><span class="tag">${new URL(x.site).hostname}</span><span class="tag">Google ${say(x.google?.state)}</span><span class="tag">Bing ${say(x.bing?.state)}</span></div><p class="small mut">${fmt.format(new Date(x.createdAt))}에 만듦${x.google?.state === "done" ? ` · Google ${x.google.indexed}/${x.google.checked! - x.google.failed!}` : ""}${x.bing?.state === "done" ? ` · Bing ${x.bing.inIndex}` : ""}</p></div>${data.google || data.bing ? html`<div class="acts"><button class="btn btn-sm" type="button" data-copy="${JSON.stringify(data)}" data-copied="복사했어요">숫자 복사</button></div>` : ""}</article>`;
+      })}
+</section>`
+    : ""}
+<section class="card" id="steps">
+<h2>점검에서 신청까지</h2>
+<div class="tbl-wrap"><table class="tbl" style="min-width:0"><thead><tr><th scope="col">단계</th><th scope="col">최근 30일</th><th scope="col">최근 7일</th></tr></thead><tbody>${d.steps.map((s) => html`<tr><th scope="row">${s.label}</th><td>${s.month.toLocaleString("ko-KR")}</td><td>${s.week.toLocaleString("ko-KR")}</td></tr>`)}</tbody></table></div>
+<p class="small mut">횟수예요. 같은 사람이 두 번 보면 두 번으로 세고, 누가 왔는지는 남기지 않아요. 로봇과 우리가 시험한 방문은 빼요.</p>
+</section>
+
 <section class="card" id="log">
 <h2>처리 기록</h2>
 ${d.log.length
@@ -156,6 +224,7 @@ ${d.log.length
         ["#reports", "신고"],
         ["#held", "AI 보류"],
         ["#suspended", "정지"],
+        ["#steps", "방문"],
         ["#log", "처리 기록"],
         ["/ko/dashboard", "내 대시보드"],
       ],

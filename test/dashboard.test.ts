@@ -134,7 +134,7 @@ describe("대시보드", () => {
     expect(a?.approved_count).toBe(1);
     const body = await (await get("/ko/dashboard", { cookie })).text();
     expect(body).toContain("승인을 기다리는 글이 없어요");
-    expect(body).toMatch(/draft-tool를 승인함|Draft tool를 승인함/);
+    expect(body).toMatch(/draft-tool 승인함|Draft tool 승인함/);
     // 다음 시험 파일을 위해 되돌림
     await ctx.env.DB.prepare("UPDATE tools SET status = 'pending', published_at = NULL WHERE id = ?").bind(tool!.id).run();
   });

@@ -3,7 +3,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cleanup as dailyCleanup } from "../src/db/links";
 import { emptySearchSummary } from "../src/db/stats";
-import { callSource, webSource } from "../src/db/usage";
+import { callSource, looksAutomated, pageKind, webSource } from "../src/db/usage";
 import { utcDay } from "../src/lib/time";
 import { BASE, startApp } from "./helpers";
 
@@ -83,7 +83,7 @@ describe("쓰임 숫자(사람 방문·MCP·API, 점검은 self)", () => {
         .bind(channel)
         .all<{ what: string; source: string; n: number }>()
     ).results;
-  const browser = { "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130" };
+  const browser = { "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130", "sec-fetch-mode": "navigate", "sec-fetch-site": "none" };
 
   it("웹: 사람 방문만, 보낸 곳 갈래로 센다(로봇·점검 구분)", async () => {
     await ctx.env.DB.prepare("DELETE FROM usage_daily").run();
@@ -104,6 +104,61 @@ describe("쓰임 숫자(사람 방문·MCP·API, 점검은 self)", () => {
     expect(rows).toContainEqual({ what: "home", source: "self", n: 1 });
     expect(rows).toContainEqual({ what: "ai_read", source: "ai_link", n: 1 }); // AI 답변 링크로 온 것은 따로도 남김
     expect(rows.filter((r) => r.what !== "ai_read").reduce((a, r) => a + r.n, 0)).toBe(5); // 로봇·없는 쪽(404)은 안 셈
+  });
+
+  it("웹: 보낸 곳 없이 온 방문 중 브라우저 신호가 없으면 nosignal로 따로 센다", async () => {
+    await ctx.env.DB.prepare("DELETE FROM usage_daily").run();
+    const bare = { "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130" };
+    await ctx.fetchApp("/", { headers: bare });
+    await ctx.fetchApp("/", { headers: browser });
+    await ctx.fetchApp("/", { headers: { ...bare, referer: "https://news.ycombinator.com/item?id=1" } }); // 보낸 곳이 있으면 그대로
+    await ctx.settle();
+    const rows = await usage("web");
+    expect(rows).toContainEqual({ what: "home", source: "nosignal", n: 1 });
+    expect(rows).toContainEqual({ what: "home", source: "direct", n: 1 });
+    expect(rows).toContainEqual({ what: "home", source: "hn", n: 1 });
+  });
+
+  it("MCP: 연결 횟수를 스스로 밝힌 이름 갈래로, 호출이 어떻게 끝났나를 out:*로 센다", async () => {
+    await ctx.env.DB.prepare("DELETE FROM usage_daily").run();
+    const c = new Client({ name: "claude-ai", version: "0.0.0" });
+    await c.connect(new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), { fetch: ctx.fetchRequest, requestInit: { headers: { "user-agent": "python-httpx/0.27" } } }));
+    await c.callTool({ name: "search_tools", arguments: { query: "phone alert when my PC stalls" } });
+    await c.callTool({ name: "search_tools", arguments: { query: `${WORD} tool` } });
+    await c.callTool({ name: "search_tools", arguments: { query: "vl9jkxwcrlumgpptccvbbgcyf2rox1wcmncj" } });
+    await c.callTool({ name: "get_tool", arguments: { slug: "neverdownpc" } });
+    await c.callTool({ name: "get_tool", arguments: { slug: "zzz-no-such-tool" } });
+    await c.callTool({ name: "lookup_address", arguments: { address: "https://zqx-not-listed.example" } });
+    await c.callTool({ name: "list_new_tools", arguments: {} });
+    await c.close();
+    await ctx.settle();
+    const mcp = await usage("mcp");
+    expect(mcp).toContainEqual({ what: "connect", source: "claude", n: 1 }); // 이름이 User-Agent(script)보다 먼저
+    expect(mcp).toContainEqual({ what: "out:reach", source: "script", n: 2 });
+    expect(mcp).toContainEqual({ what: "out:nomatch", source: "script", n: 2 });
+    expect(mcp).toContainEqual({ what: "out:probe", source: "script", n: 1 });
+    expect(mcp).toContainEqual({ what: "out:badslug", source: "script", n: 1 });
+    expect(mcp).toContainEqual({ what: "out:browse", source: "script", n: 1 });
+    await clear();
+  });
+
+  it("조사 소개와 샘플을 따로 세고, 글을 올린 커뮤니티를 나눠 센다", () => {
+    expect([pageKind("/audit"), pageKind("/audit/sample"), pageKind("/pricing")]).toEqual(["audit", "audit-sample", "pricing"]);
+    const at = (path: string) => new URL(`https://makerindex.dev${path}`);
+    expect(webSource("https://disquiet.io/posts/1", at("/ko/audit"))).toBe("disquiet");
+    expect(webSource("https://www.linkedin.com/", at("/ko/audit"))).toBe("linkedin");
+    expect(webSource("https://notdisquiet.io/", at("/ko/audit"))).toBe("other");
+    expect(webSource(undefined, at("/ko/audit?ref=okky"))).toBe("okky");
+    expect(webSource(undefined, at("/ko/audit?ref=anything"))).toBe("direct");
+  });
+
+  it("자동 검사로 보이는 검색 문구 가르기", () => {
+    expect(looksAutomated("mag7dougzy4bdvzlont4yricrrfizekhlebgiziuanpbknutghz2ryduc0nvp3")).toBe(true);
+    expect(looksAutomated("edwa1gey")).toBe(true);
+    expect(looksAutomated("github")).toBe(false);
+    expect(looksAutomated("postgres16")).toBe(false);
+    expect(looksAutomated("oauth2 login helper")).toBe(false);
+    expect(looksAutomated("pdf to markdown")).toBe(false);
   });
 
   it("?self=1은 점검 쿠키를 남기고 주소에서 뺀다", async () => {

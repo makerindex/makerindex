@@ -8,7 +8,7 @@ import { SKILL_BASE_URL, SKILL_DESCRIPTION, agentGuide, skillMarkdown, workflowY
 import { CARD_FIELDS, checkCard } from "../src/lib/card";
 import { BASE, startApp } from "./helpers";
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.4";
 const pluginFiles: Record<string, string> = {
   ".claude-plugin/marketplace.json": `${JSON.stringify(
     {

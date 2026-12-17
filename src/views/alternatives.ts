@@ -15,18 +15,18 @@ const C = {
   en: {
     crumbTools: "Find tools",
     crumbAlt: "Alternatives",
-    h1: (name: string, n: number) => `Alternatives to ${name}: ${n} small tools`,
-    lead: (name: string) => `Tools whose makers wrote on their card that they can replace ${name}. Made by independent makers and small teams.`,
+    h1: (name: string, n: number) => `Alternatives to ${name}: ${n} tools`,
+    lead: (name: string) => `Tools whose makers wrote on their card that they can replace ${name}.`,
     asOf: (d: string) => `As of ${d} · refreshed daily · no tool is listed or ordered for money`,
-    ansH: "Short answer",
+    ansH: "Summary",
     answer: (d: string, name: string, n: number) => `As of ${d}, ${n === 1 ? "1 tool's maker says" : `the makers of ${n} tools say`} it can replace ${name}. All of them are verified by their owners.`,
-    note: (name: string) => `MakerIndex is not affiliated with ${name}. We do not describe or rate it. Everything below comes from the cards written by each tool's maker. If the use of this name is a problem,`,
+    note: (name: string) => `MakerIndex is not affiliated with ${name}. We do not describe or rate it. Everything below comes from each tool's card. If the use of this name is a problem,`,
     noteLink: "send a removal request",
     cmpH: "Compare at a glance",
-    cols: ["Tool", "What it does", "Price", "Platforms", "Open source", "Link check", "Updated"],
+    cols: ["Tool", "What it does", "Price", "Platforms", "Open source", "Link check", "Card updated"],
     yes: "Yes",
     no: "No",
-    cmpNote: "Descriptions are copied from the cards written by the makers, in English. Order: owner-verified tools first, then the most recently updated.",
+    cmpNote: (imported: boolean) => `Descriptions are copied from each card as written, in English.${imported ? " Cards imported from public lists are AI summaries." : ""} Order: owner-verified tools first, then the most recently updated.`,
     allH: "One by one",
     whoFor: "Who it's for:",
     details: "Details",
@@ -45,35 +45,35 @@ const C = {
     altChip: (name: string) => `Alternatives to ${name}`,
   },
   ko: {
-    crumbTools: "도구 찾기",
-    crumbAlt: "대신 쓸 도구",
-    h1: (name: string, n: number) => `${name} 대신 쓸 수 있는 개인 개발자의 도구 ${n}개`,
-    lead: (name: string) => `만든 사람이 카드에 「${name} 대신 쓸 수 있다」고 적은 도구들이에요. 개인과 작은 팀이 만들었어요.`,
-    asOf: (d: string) => `${d} 기준 · 매일 업데이트 · 돈 받고 넣거나 순서를 바꾼 도구는 없어요`,
-    ansH: "짧은 답",
-    answer: (d: string, name: string, n: number) => `${d} 기준, 만든 사람이 ${name} 대신 쓸 수 있다고 적은 도구는 ${n}개예요. 모두 소유자가 직접 확인했어요.`,
-    note: (name: string) => `MakerIndex는 ${name} 쪽과 관계가 없어요. 그 제품을 설명하거나 평가하지 않아요. 아래 내용은 모두 각 도구를 만든 사람이 쓴 카드에서 옮겼어요. 이름 사용에 문제가 있으면`,
+    crumbTools: "소프트웨어 찾기",
+    crumbAlt: "대체 소프트웨어",
+    h1: (name: string, n: number) => `${name} 대신 쓸 수 있는 소프트웨어 ${n}개`,
+    lead: (name: string) => `만든 사람이 카드에 「${name} 대신 쓸 수 있다」고 적은 소프트웨어예요.`,
+    asOf: (d: string) => `${d} 기준 · 매일 업데이트 · 돈을 받고 넣거나 순서를 바꾸지 않아요`,
+    ansH: "요약",
+    answer: (d: string, name: string, n: number) => `${d} 기준, 만든 사람이 ${name} 대신 쓸 수 있다고 적은 소프트웨어는 ${n}개예요. 모두 소유자가 직접 확인했어요.`,
+    note: (name: string) => `MakerIndex는 ${name} 회사와 관계가 없어요. 그 제품을 설명하거나 평가하지 않아요. 아래 내용은 모두 각 소프트웨어의 카드에서 옮겼어요. 이름 사용에 문제가 있으면`,
     noteLink: "게시 중단 요청을 보내 주세요",
     cmpH: "한눈에 비교",
-    cols: ["도구", "하는 일", "가격", "OS", "오픈소스", "링크 확인", "갱신"],
+    cols: ["소프트웨어", "하는 일", "가격", "OS", "오픈소스", "링크 확인", "카드 갱신"],
     yes: "예",
     no: "아니요",
-    cmpNote: "표의 설명은 만든 사람이 쓴 카드를 그대로 옮긴 영어 원문이에요. 순서는 소유자 확인된 도구 먼저, 그다음 최근에 갱신된 순서예요.",
+    cmpNote: (imported: boolean) => `표의 설명은 카드에 적힌 글을 그대로 옮긴 영어 원문이에요.${imported ? " 공개 목록에서 가져온 카드는 AI가 요약한 글이에요." : ""} 순서는 소유자 확인된 소프트웨어 먼저, 그다음 최근에 갱신된 순서예요.`,
     allH: "하나씩 보기",
     whoFor: "이런 분께:",
     details: "자세히",
     howH: "이 페이지는 이렇게 만들어져요",
     how: (name: string) =>
       [
-        ["넣는 기준:", `카드의 「대신할 수 있는 제품」 칸에 이 이름을 적은 공개 도구. 같은 이름이 3개 이상 모이면 페이지가 자동으로 생겨요.`],
-        ["소유자 확인된 도구만:", "이 칸은 소유자 확인된 도구의 것만 쓰여요. 유명한 이름을 끌어다 노출만 늘리는 걸 막으려고요."],
-        ["자동 검수:", "적은 이름이 도구가 하는 일과 맞지 않으면 사람이 확인할 때까지 공개되지 않아요."],
+        ["넣는 기준:", `카드의 「대체 제품」 칸에 이 이름을 적은 공개 소프트웨어. 같은 이름이 3개 이상 모이면 페이지가 자동으로 생겨요.`],
+        ["소유자 확인된 소프트웨어만:", "이 칸은 소유자가 확인된 카드의 것만 써요. 유명한 이름을 넣어 노출만 늘리는 일을 막으려고요."],
+        ["자동 검사:", "적은 이름이 실제로 하는 일과 맞지 않으면 사람이 확인할 때까지 공개되지 않아요."],
         ["돈:", "돈을 내도 들어가거나 위로 갈 수 없어요."],
       ] as [string, string][],
-    makerH: "이런 도구를 만들었나요?",
+    makerH: "이런 서비스를 만들었나요?",
     makerP: (name: string) => `내 AI에게 「MakerIndex 카드에 ${name} 대신 쓸 수 있다고 적어 줘」라고 하면 돼요. 소유자 확인이 먼저 필요해요.`,
     makerBtn: "올리는 법 보기",
-    relH: "이 도구들이 들어간 모음 · 다른 「대신 쓸 도구」",
+    relH: "함께 들어 있는 모음 · 다른 서비스의 대체 소프트웨어",
     altChip: (name: string) => `${name} 대신`,
   },
 };
@@ -86,6 +86,7 @@ export function alternativesPage(o: {
   changes: ToolChange[];
   collections: CollectionSummary[];
   others: AltSummary[];
+  loggedIn?: boolean;
 }) {
   const m = t(o.lang);
   const c = C[o.lang];
@@ -122,7 +123,7 @@ ${factsBox(o.lang, facts)}
     (x) => html`<tr><th scope="row"><a href="${toolHref(o.lang, x.slug)}">${x.name}</a></th><td lang="en">${x.tagline}</td><td>${x.pricing !== "unknown" ? m.pricing[x.pricing] : "–"}</td><td>${os(x)}</td>
 <td>${x.open_source ? (x.license ? `${c.yes} (${x.license})` : c.yes) : c.no}</td><td class="nowrap">${linkCell(o.lang, x)}</td><td class="nowrap">${formatDate(o.lang, x.updated_at)}</td></tr>`,
   )}</tbody></table></div>
-<p class="tiny mut" style="margin:0">${c.cmpNote}</p>
+<p class="tiny mut" style="margin:0">${c.cmpNote(k.tools.some((x) => x.source.startsWith("import")))}</p>
 </section>
 
 ${faqSection(o.lang, faqs)}
@@ -168,6 +169,7 @@ ${o.collections.length || o.others.length
   };
   return page({
     lang: o.lang,
+    loggedIn: Boolean(o.loggedIn),
     path: `/alternatives/${k.key}`,
     baseUrl: o.baseUrl,
     title: `${h1} · MakerIndex`,
@@ -182,13 +184,13 @@ ${o.collections.length || o.others.length
 /** 같은 이름을 적은 주인 확인 도구가 1~2개뿐일 때: 페이지를 열지 않았다고 알린다(404, 검색 엔진에 내보내지 않음) */
 export function alternativesTooFewPage(o: { lang: Lang; baseUrl: string; key: string; name: string; count: number }) {
   const ko = o.lang === "ko";
-  const title = ko ? `${o.name} 대신 쓸 도구` : `Alternatives to ${o.name}`;
+  const title = ko ? `${o.name} 대체 소프트웨어` : `Alternatives to ${o.name}`;
   const body = html`<section class="card" aria-labelledby="h-few">
 <h2 id="h-few">${ko ? `아직 ${o.count}개뿐이라 페이지를 열지 않았어요` : `Only ${o.count} so far, so this page is not open yet`}</h2>
 <p style="margin:0">${ko
     ? "3개 이상 모이면 이 주소에 페이지가 생겨요. 그 전에는 검색 엔진에 알리지 않고, 사이트맵에도 넣지 않아요. 얇은 페이지를 많이 만들면 오히려 신뢰가 떨어지기 때문이에요."
     : "The page opens at this address once 3 or more tools name this product. Until then it is not sent to search engines or put in the sitemap, because many thin pages make a site less trustworthy."}</p>
-<div><a class="btn" href="${pathFor(o.lang, "/tools")}?q=${encodeURIComponent(o.name)}">${ko ? "비슷한 도구 검색하기" : "Search for similar tools"}</a></div>
+<div><a class="btn" href="${pathFor(o.lang, "/tools")}?q=${encodeURIComponent(o.name)}">${ko ? "비슷한 소프트웨어 검색하기" : "Search for similar tools"}</a></div>
 </section>`;
   return page({ lang: o.lang, path: `/alternatives/${o.key}`, baseUrl: o.baseUrl, title: `${title} · MakerIndex`, description: title, nav: "find", body, noindex: true });
 }

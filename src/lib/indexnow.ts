@@ -19,14 +19,15 @@ export function canSubmit(base: string): boolean {
 }
 
 /** since 뒤에 공개·갱신된 도구 페이지와 모음 페이지(영어·한국어 둘 다) */
-export async function changedUrls(db: D1Database, base: string, since: string): Promise<string[]> {
+/** keep: 검색 엔진에 내놓는 도구(없으면 모두). 12/12부터 사실이 충분한 카드만 알린다 */
+export async function changedUrls(db: D1Database, base: string, since: string, keep?: Set<string>): Promise<string[]> {
   const root = base.replace(/\/$/, "");
   const [tools, colls] = await db.batch([
     db.prepare("SELECT slug FROM tools WHERE status = 'published' AND (updated_at >= ?1 OR published_at >= ?1) LIMIT 4000").bind(since),
     db.prepare("SELECT tag FROM collections WHERE updated_at >= ? LIMIT 500").bind(since),
   ]);
   const paths = [
-    ...((tools?.results ?? []) as { slug: string }[]).map((r) => `/tools/${encodeURIComponent(r.slug)}`),
+    ...((tools?.results ?? []) as { slug: string }[]).filter((r) => !keep || keep.has(r.slug)).map((r) => `/tools/${encodeURIComponent(r.slug)}`),
     ...((colls?.results ?? []) as { tag: string }[]).map((r) => `/collections/${encodeURIComponent(r.tag)}`),
   ];
   if (paths.length) paths.push("/", "/tools", "/collections");

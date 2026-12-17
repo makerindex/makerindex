@@ -151,7 +151,7 @@ describe("웹 등록 화면", () => {
 
     // 같은 저장소를 다시 넣으면 「이미 내 도구」
     const again = await post("/submit/check", { hl: "ko", repo: `https://github.com/${repo}` }, me.cookie);
-    expect(await again.text()).toContain("이미 내 도구로 올라와 있어요");
+    expect(await again.text()).toContain("이미 내 서비스로 올라와 있어요");
   });
 
   it("미리 채운 링크(/submit?url=…): 로그인 전엔 로그인 뒤 같은 주소로 돌아오고, 로그인 뒤엔 칸이 채워진다", async () => {
@@ -181,7 +181,7 @@ describe("웹 등록 화면", () => {
     expect(screen).toContain("사이트가 열려요");
     expect(screen).toContain("Tidy Logs — readable server logs");
     expect(screen).toContain("공개하면 「직접 올림 · 소유자 확인 전」");
-    expect(screen).toContain("남이 만든 도구는 올리지 마세요");
+    expect(screen).toContain("남이 만든 것은 올리지 마세요");
     expect(screen).toContain(`<input type="hidden" name="repo" value="${site}">`);
     expect(screen).toContain(`<option value="${site}" selected>`);
     // AI가 없으면 제목·설명으로 채운 초안(스크립트 글은 재료에 들어가지 않는다)
@@ -207,19 +207,19 @@ describe("웹 등록 화면", () => {
     expect(row).toMatchObject({ status: "published", ownership: "unverified", verify_method: null, github_repo: null, repo_url: null, source: "agent", url: site });
     expect(done.headers.get("location")).toBe(`/ko/dashboard/tools/${row!.slug}/verify?posted=1`);
     const verify = await (await get(done.headers.get("location")!, me.cookie)).text();
-    expect(verify).toContain("공개됐어요. 이제 내 것이라는 확인 한 줄만 남았어요");
+    expect(verify).toContain("공개됐어요. 이제 소유자 확인만 남았어요");
     expect(verify).toContain("홈페이지에 메타 태그 한 줄");
     expect(verify).not.toContain("저장소에 파일 하나");
     const pub = await (await get(`/ko/tools/${row!.slug}`)).text();
     expect(pub).toContain("올린 사람이 직접 등록한 카드예요");
     // 같은 주소를 다시 넣으면 내 카드라 관리 화면으로
     const again = await (await post("/submit/check", { hl: "ko", repo: site }, me.cookie)).text();
-    expect(again).toContain("이미 내 도구로 올라와 있어요");
+    expect(again).toContain("이미 내 서비스로 올라와 있어요");
     // 다른 사람이 같은 주소를 넣으면 「내 도구예요」(넘겨받기)
     const other = await owner(`6${(Date.now() + 1) % 1e8}`);
     const theirs = await (await post("/submit/check", { hl: "ko", repo: site }, other.cookie)).text();
-    expect(theirs).toContain("이미 목록에 있는 도구예요");
-    expect(theirs).toContain(`href="/ko/claim/${row!.slug}">내 도구예요</a>`);
+    expect(theirs).toContain("이미 목록에 있는 서비스예요");
+    expect(theirs).toContain(`href="/ko/claim/${row!.slug}">내 서비스예요</a>`);
   });
 
   it("단체 저장소: README로 초안 → 「직접 올림」 공개, 확인 화면에 저장소 파일 방법", async () => {
@@ -281,7 +281,7 @@ describe("웹 등록 화면", () => {
       .run();
     fakeGithub({ [repo]: { ownerId: gh, readme: README } });
     const res = await (await post("/submit/check", { hl: "ko", repo: `https://github.com/${repo}` }, me.cookie)).text();
-    expect(res).toContain("이미 목록에 있는 도구예요");
+    expect(res).toContain("이미 목록에 있는 서비스예요");
     expect(res).toContain(`/ko/claim/taken-${u}`);
   });
 

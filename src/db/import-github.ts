@@ -14,9 +14,10 @@ import { logActivity } from "./owners";
 import { EXCLUDE, type ImportReport, UA, https, insertImported, loadKnown, recordSkip, str, summarizeWith } from "./imports";
 
 const SOURCE = "github";
-export const GITHUB_DAILY_MAX = 30;
-export const GITHUB_PER_RUN = 3;
-const MAX_TRIES = 6;
+// 12/12 대표 결정: 30 → 45(레지스트리 대신 GitHub로 늘림, 12/19 다시 봄). 홀수 시 12번 × 4 = 48이라 45를 채울 수 있음
+export const GITHUB_DAILY_MAX = 45;
+export const GITHUB_PER_RUN = 4;
+const MAX_TRIES = 8; // 한 번에 4개를 채우려고 6 → 8(12/12)
 const MAX_PAGES = 2;
 const PAGE_SIZE = 50;
 /** GitHub 검색은 한 질문에 1,000개까지만 준다 */

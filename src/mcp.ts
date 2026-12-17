@@ -6,7 +6,7 @@ import { z } from "zod";
 import { KINDS, PLATFORMS, PRICINGS, type PublicTool, getPublishedTool, recentTools, searchTools } from "./db/tools";
 import { recordDetailView, recordEmptySearch, recordSearchAppearances } from "./db/stats";
 import type { Env } from "./env";
-import { callSource, isSelfTest, recordUsage } from "./db/usage";
+import { callSource, isSelfTest, looksAutomated, recordUsage } from "./db/usage";
 import { utcDay } from "./lib/time";
 import { THIRD_PARTY_NOTICE } from "./routes/api";
 import { NOT_LISTED, lookupByAddress } from "./db/lookup";
@@ -89,8 +89,16 @@ function result(data: Record<string, unknown>) {
 }
 
 type Defer = (run: () => Promise<unknown>) => void;
+/**
+ * 호출 하나가 어떻게 끝났나(쓰임 숫자 mcp의 out:*, 2026-12-13 토론). 누가 불렀는지·무엇을 찾았는지는 남기지 않는다.
+ * reach = 카드에 닿음(결과 1개 이상인 검색, 카드가 있는 상세·주소 조회) / nomatch = 진짜로 보이는 요청인데 카드가 없음(수요) /
+ * probe = 자동 검사로 보이는 검색 / badslug·badinput = 없는 슬러그·못 읽는 주소 / browse = 새 도구 둘러보기.
+ * 「유효 요청」 = reach + nomatch. tools/call 합계에서 out:*를 뺀 나머지는 입력 모양이 틀려 도구까지 못 간 호출
+ */
+export type Outcome = "reach" | "nomatch" | "probe" | "badslug" | "badinput" | "browse";
+type Note = (outcome: Outcome) => void;
 
-export function buildMcpServer(env: Env, defer: Defer): McpServer {
+export function buildMcpServer(env: Env, defer: Defer, note: Note = () => {}): McpServer {
   const base = env.PUBLIC_BASE_URL.replace(/\/$/, "");
   const server = new McpServer(
     { name: "makerindex", title: "MakerIndex", version: MCP_VERSION, websiteUrl: base, icons: [{ src: `${base}/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] }] },
@@ -131,6 +139,7 @@ export function buildMcpServer(env: Env, defer: Defer): McpServer {
       });
       defer(() => recordSearchAppearances(env.DB, tools.map((t) => t.slug), query, utcDay()));
       if (total === 0) defer(() => recordEmptySearch(env.DB, "mcp", query, Boolean(kind || pricing || platform || verified_only), utcDay()));
+      note(tools.length > 0 ? "reach" : looksAutomated(query) ? "probe" : "nomatch");
       return result({
         total,
         tools: tools.map((t) => shortCard(base, t)),
@@ -153,9 +162,11 @@ export function buildMcpServer(env: Env, defer: Defer): McpServer {
     async ({ slug }) => {
       const tool = await getPublishedTool(env.DB, slug);
       if (!tool) {
+        note("badslug");
         return { ...result({ error: { code: "tool_not_found", message: "No published tool with this slug. Use search_tools first." } }), isError: true };
       }
       defer(() => recordDetailView(env.DB, slug, utcDay()));
+      note("reach");
       return result({ tool: fullCard(base, tool) });
     },
   );
@@ -173,7 +184,11 @@ export function buildMcpServer(env: Env, defer: Defer): McpServer {
     },
     async ({ address }) => {
       const r = await lookupByAddress(env.DB, address);
-      if (!r.ok) return { ...result({ error: { code: r.code, message: r.message } }), isError: true };
+      if (!r.ok) {
+        note("badinput");
+        return { ...result({ error: { code: r.code, message: r.message } }), isError: true };
+      }
+      note(r.matches.length > 0 ? "reach" : "nomatch");
       for (const t of r.matches) defer(() => recordDetailView(env.DB, t.slug, utcDay()));
       return result({
         address: r.address,
@@ -199,6 +214,7 @@ export function buildMcpServer(env: Env, defer: Defer): McpServer {
     },
     async ({ kind, limit }) => {
       const tools = await recentTools(env.DB, limit ?? 10, kind);
+      note("browse");
       return result({ tools: tools.map((t) => shortCard(base, t)) });
     },
   );
@@ -212,19 +228,29 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
   const defer: Defer = (run) => {
     if (!self) ctx.waitUntil(run().catch((err) => console.error("mcp stats", err)));
   };
+  const ua = request.headers.get("user-agent") ?? undefined;
+  const source = self ? "self" : callSource(request.url, ua);
   if (request.method === "POST") {
     ctx.waitUntil(
       request
         .clone()
         .json()
         .then(async (body) => {
-          const calls = (Array.isArray(body) ? body : [body]).filter((m) => m && m.method === "tools/call" && typeof m.params?.name === "string");
-          const source = self ? "self" : callSource(request.url, request.headers.get("user-agent") ?? undefined);
-          for (const m of calls) await recordUsage(env.DB, utcDay(), "mcp", usageName(m.params.name), source);
+          const messages = (Array.isArray(body) ? body : [body]).filter((m) => m && typeof m.method === "string");
+          for (const m of messages) {
+            if (m.method === "tools/call" && typeof m.params?.name === "string") await recordUsage(env.DB, utcDay(), "mcp", usageName(m.params.name), source);
+            // 연결 인사: 프로그램이 스스로 밝힌 이름으로 갈래를 묶어 「연결 횟수」로 센다(이름 자체는 남기지 않음, 12/13 토론)
+            if (m.method === "initialize") {
+              const name = typeof m.params?.clientInfo?.name === "string" ? m.params.clientInfo.name.slice(0, 100) : undefined;
+              await recordUsage(env.DB, utcDay(), "mcp", "connect", self ? "self" : callSource(request.url, ua, name));
+            }
+          }
         })
         .catch(() => {}),
     );
   }
-  const handler = createMcpHandler(() => buildMcpServer(env, defer), { route: "/mcp" });
+  // 호출이 어떻게 끝났나(out:*). 점검(self)도 self로 남긴다
+  const note = (outcome: Outcome) => ctx.waitUntil(recordUsage(env.DB, utcDay(), "mcp", `out:${outcome}`, source).catch((err) => console.error("mcp usage", err)));
+  const handler = createMcpHandler(() => buildMcpServer(env, defer, note), { route: "/mcp" });
   return handler(request, env, ctx);
 }

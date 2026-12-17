@@ -16,6 +16,30 @@ afterAll(async () => {
 const get = (path: string, headers: Record<string, string> = {}) =>
   ctx.fetchApp(path, { headers: { "user-agent": BROWSER, ...headers }, redirect: "manual" });
 
+describe("암호화 없는 주소", () => {
+  it("http://로 오면 같은 주소의 https://로 넘긴다(GET 301, POST 308)", async () => {
+    const res = await ctx.fetchRequest("http://makerindex.test/tools?q=a b", { redirect: "manual" });
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://makerindex.test/tools?q=a%20b");
+    for (const from of ["https://www.makerindex.test", "http://www.makerindex.test"]) {
+      const www = await ctx.fetchRequest(`${from}/ko/tools?q=a`, { redirect: "manual" });
+      expect([www.status, www.headers.get("location")]).toEqual([301, "https://makerindex.test/ko/tools?q=a"]);
+    }
+    expect((await ctx.fetchRequest("https://www.other.test/ko", { redirect: "manual" })).status).not.toBe(301);
+    const post = await ctx.fetchRequest("http://makerindex.test/mcp", { method: "POST", body: "{}", redirect: "manual" });
+    expect(post.status).toBe(308);
+    expect(post.headers.get("location")).toBe("https://makerindex.test/mcp");
+  });
+  it("https 응답에는 HSTS 머리글이 있고, 내 PC 개발 서버(localhost)는 넘기지 않는다", async () => {
+    const res = await get("/");
+    expect(res.headers.get("strict-transport-security")).toBe("max-age=31536000");
+    expect(res.headers.get("permissions-policy")).toContain("camera=()");
+    const dev = await ctx.fetchRequest("http://localhost:8787/healthz", { redirect: "manual" });
+    expect(dev.status).toBe(200);
+    expect(dev.headers.get("strict-transport-security")).toBeNull();
+  });
+});
+
 describe("첫 화면", () => {
   it("공개된 도구와 숫자를 보여 주고, 승인 대기 도구는 숨긴다", async () => {
     const res = await get("/");
@@ -33,7 +57,7 @@ describe("첫 화면", () => {
   it("한국어 화면", async () => {
     const body = await (await get("/ko")).text();
     expect(body).toContain('<html lang="ko">');
-    expect(body).toContain("도구 6개</span>");
+    expect(body).toContain("소프트웨어 6개</span>");
     expect(body).not.toContain("그중 소유자 확인");
     expect(body).toContain('hreflang="en" href="https://makerindex.test/"');
   });
@@ -56,6 +80,22 @@ describe("언어 고르기", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/ko/tools?q=pc");
     expect(res.headers.get("set-cookie")).toContain("lang=ko");
+  });
+
+  it("페이지 아래 언어 링크는 빈 응답 없이 바로 열리고, 고른 언어를 기억한다", async () => {
+    const ko = await (await get("/ko/tools")).text();
+    expect(ko).toContain('<a href="/tools" data-lang hreflang="en"');
+    expect(ko).not.toContain("hl=");
+    const korean = { "accept-language": "ko-KR,ko;q=0.9" };
+    const res = await get("/tools", { ...korean, referer: "https://makerindex.test/ko/tools?q=pc" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toContain("lang=en");
+    // 다른 페이지나 남의 사이트에서 온 처음 방문은 전처럼 한국어로 보낸다
+    for (const referer of ["https://makerindex.test/ko/makers", "https://other.test/ko/tools", "not a url"]) expect((await get("/tools", { ...korean, referer })).status, referer).toBe(302);
+    // 영어를 봤다가 한국어를 다시 고른 사람도 한국어로 보낸다
+    expect((await get("/", { ...korean, cookie: "lang=ko" })).headers.get("location")).toBe("/ko");
+    // 이미 고른 언어면 다시 적지 않는다
+    expect((await get("/tools", { ...korean, cookie: "lang=en", referer: "https://makerindex.test/ko/tools" })).headers.get("set-cookie") ?? "").not.toContain("lang=");
   });
 });
 
@@ -112,7 +152,7 @@ describe("도구 페이지", () => {
     expect(body).toContain("공개 목록에서 가져와 AI가 요약한 정보예요");
     expect(body).toContain("MCP 목록에서 가져옴");
     expect(body).toContain('href="/ko/claim/sheet-sync"');
-    expect(body).toContain("내려 달라고 요청");
+    expect(body).toContain("게시 중단 요청");
     for (const gone of ["소유자 미확인", "아직 소유자 확인 전", "가격 모름", "pill-warn", "warnbar"]) expect(body, gone).not.toContain(gone);
     // 목록에서도 칩 없이, 아랫줄에 AI 요약
     const list = await (await get("/ko/tools?q=sheet")).text();
@@ -151,6 +191,8 @@ describe("사이트로 넘어가기", () => {
     const selfBefore = await selfGo();
     expect((await get("/go/neverdownpc", { cookie: "mi_self=1" })).status).toBe(302);
     expect((await get("/go/neverdownpc", { "user-agent": "Mozilla/5.0 makerindex-selftest" })).status).toBe(302);
+    // 무료 점검이 우리 주소를 열어도 클릭으로 세지 않는다(점검으로 숫자를 부풀리지 못하게)
+    expect((await get("/go/neverdownpc", { "user-agent": "MakerIndex page check (+https://makerindex.dev/makers/check)" })).status).toBe(302);
     expect(await clicks()).toBe(before);
     await new Promise((r) => setTimeout(r, 50));
     expect(await selfGo()).toBe(selfBefore + 2);
@@ -201,8 +243,8 @@ describe("공개 읽기 API", () => {
 });
 
 describe("그 밖의 페이지", () => {
-  it("정책 페이지 5개(영어·한국어)", async () => {
-    for (const slug of ["privacy", "terms", "takedown", "free-forever", "ranking"]) {
+  it("정책·요금 페이지(영어·한국어)", async () => {
+    for (const slug of ["privacy", "terms", "takedown", "free-forever", "ranking", "pricing", "refund"]) {
       for (const pre of ["", "/ko"]) {
         const res = await get(`${pre}/${slug}`);
         expect(res.status, `${pre}/${slug}`).toBe(200);
@@ -219,6 +261,17 @@ describe("그 밖의 페이지", () => {
     expect(body).toContain("https://makerindex.test/tools/neverdownpc");
     expect(body).toContain("https://makerindex.test/ko/tools/neverdownpc");
     expect(body).not.toContain("draft-tool");
+  });
+
+  it("사실이 적은 가져온 카드는 noindex·사이트맵 제외, 주인 확인 카드는 그대로(12/12)", async () => {
+    const thin = await (await get("/tools/sheet-sync")).text();
+    expect(thin).toContain('<meta name="robots" content="noindex">');
+    expect(thin).toContain("sheet-sync");
+    const own = await (await get("/tools/neverdownpc")).text();
+    expect(own).not.toContain('content="noindex"');
+    const map = await (await get("/sitemap.xml")).text();
+    expect(map).not.toContain("/tools/sheet-sync");
+    expect(map).toContain("/tools/neverdownpc");
   });
 
   it("없는 주소는 404 화면", async () => {
@@ -257,9 +310,20 @@ describe("API 문서", () => {
     }
   });
 
+  it("security.txt: 연락처와 끝나는 날이 있고, 끝나는 날이 여섯 달 넘게 남아 있다", async () => {
+    const res = await ctx.fetchApp("/.well-known/security.txt"), text = await res.text();
+    expect([res.status, res.headers.get("content-type")?.startsWith("text/plain")]).toEqual([200, true]);
+    expect(text).toContain("Contact: mailto:hello@makerindex.dev\n");
+    const left = (Date.parse(/^Expires: (.+)$/m.exec(text)![1]!) - Date.now()) / 864e5;
+    // 이 줄이 실패하면 src/index.ts의 SECURITY_EXPIRES를 앞으로 1년 안의 날짜로 바꾼다
+    expect(left > 183 && left < 366).toBe(true);
+    expect((await ctx.fetchApp("/security.txt", { redirect: "manual" })).headers.get("location")).toBe("/.well-known/security.txt");
+  });
   it("llms.txt·robots.txt", async () => {
     expect(await (await get("/llms.txt")).text()).toContain("https://makerindex.test/mcp");
-    expect(await (await get("/robots.txt")).text()).toContain("Disallow: /mcp");
+    const robots = await (await get("/robots.txt")).text();
+    expect(robots).toContain("Disallow: /mcp");
+    expect(robots).toContain("Disallow: /*?hl=\n");
   });
 });
 
@@ -314,8 +378,8 @@ describe("자리 한 문장과 표 한 줄(12/11 대표 결정 1번, 확정 시�
   it("첫 화면: 맨 앞은 점검, 정체성은 첫 줄·제목·설명에 그대로, 도구 찾기는 둘째 칸(12/12 확정 시안 HomeV2)", async () => {
     const en = await (await get("/")).text();
     expect(en).toContain("<h1>Can AI assistants find your tool?</h1>");
-    expect(en).toContain('<p class="eyebrow">MakerIndex · where AI assistants find small software</p>');
-    expect(en).toContain("<title>MakerIndex: where AI finds small software");
+    expect(en).toContain('<p class="eyebrow">MakerIndex · where AI assistants find software</p>');
+    expect(en).toContain("<title>MakerIndex: where AI finds software");
     expect(en).toContain('action="/makers/check" method="post"');
     expect(en).toContain('formaction="/submit" formmethod="get" formnovalidate');
     expect(en).toContain('action="/tools" method="get"');
@@ -325,9 +389,9 @@ describe("자리 한 문장과 표 한 줄(12/11 대표 결정 1번, 확정 시�
     expect([...desc].length).toBeLessThanOrEqual(160);
     const ko = await (await get("/ko")).text();
     expect(ko).toContain("<h1>내 서비스, AI가 찾을 수 있을까요?</h1>");
-    expect(ko).toContain("MakerIndex · AI가 개인 개발자의 도구를 찾는 곳");
+    expect(ko).toContain("MakerIndex · AI가 소프트웨어를 찾는 곳");
     expect(ko).toContain("무료 점검");
-    expect(ko).toContain("도구를 찾고 있나요?");
+    expect(ko).toContain("소프트웨어를 찾고 있나요?");
     expect(ko).not.toContain("만드는 사람이세요?");
   });
 

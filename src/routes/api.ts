@@ -147,7 +147,8 @@ const MAX_BODY = 32 * 1024;
 
 async function readJson(c: Context<{ Bindings: Env }>): Promise<{ ok: true; body: unknown } | { ok: false; res: Response }> {
   const type = c.req.header("content-type") ?? "";
-  if (!type.includes("application/json")) return { ok: false, res: apiError(c, 415, "json_required", "Send Content-Type: application/json.") };
+  // 미디어 형식 자체가 application/json이어야 한다. 「text/plain; x=application/json」처럼 브라우저가 사전 확인 없이 보내는 형식을 막는다
+  if ((type.split(";")[0] ?? "").trim().toLowerCase() !== "application/json") return { ok: false, res: apiError(c, 415, "json_required", "Send Content-Type: application/json.") };
   const text = await c.req.text();
   if (text.length > MAX_BODY) return { ok: false, res: apiError(c, 413, "body_too_large", "The card is too large (32 KB at most).") };
   try {
@@ -264,6 +265,8 @@ const VERIFY_MESSAGE: Record<VerifyFailure, string> = {
   dns_unavailable: "Could not check DNS. Try again in a few minutes.",
   meta_missing: "The meta tag was not found in the <head> of the site's home page.",
   repo_file_missing: "The verification file was not found in the repository's default branch.",
+  no_order: "No AI recommendation survey with a confirmed owner was found for this site under the owner's email.",
+  order_line_gone: "The line added for the survey is no longer on the site. Use another method.",
 };
 
 api.post("/tools/:slug/verify", async (c) => {

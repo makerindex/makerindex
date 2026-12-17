@@ -1,7 +1,7 @@
 {
   "name": "makerindex",
   "description": "Publish the user's own tool (app, web service, MCP server, agent or script) to MakerIndex, keep its card up to date, prove ownership, or read its MakerIndex results. Use when the user asks to list, publish, submit or update their tool on MakerIndex.",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "homepage": "https://makerindex.dev/makers",
   "license": "MIT"
 }

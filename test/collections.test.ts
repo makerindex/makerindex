@@ -1,5 +1,6 @@
 // 모음 페이지: 같은 태그의 공개 도구 3개 이상이면 생김, 사실로만 고르기, AI 소개 검사, 도구 페이지·사이트맵 링크
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { COLLECTION_NAMES } from "../src/data/collection-names";
 import { fallbackText, parseCollectionText, refreshCollections } from "../src/db/collections";
 import { nowIso } from "../src/lib/time";
 import { picksFor } from "../src/views/collections";
@@ -43,8 +44,8 @@ describe("모음이 생기는 조건", () => {
     expect(res.status).toBe(200);
     const body = await res.text();
     const fb = fallbackText(TAG);
-    expect(body).toContain(`${fb.title_ko} 3개`);
-    for (const s of ["상황별로 고르기", "한눈에 비교", "하나씩 보기", "이 모음은 이렇게 만들어져요", "돈 받고 넣거나 순서를 바꾼 도구는 없어요", '"@type":"ItemList"']) expect(body).toContain(s);
+    expect(body).toContain(`${fb.title_ko}: 소프트웨어 3개`);
+    for (const s of ["상황별로 고르기", "한눈에 비교", "하나씩 보기", "이 모음은 이렇게 만들어져요", "돈을 받고 넣거나 순서를 바꾸지 않아요", '"@type":"ItemList"']) expect(body).toContain(s);
     // 순서: 주인 확인 먼저
     const first = body.indexOf('<ol class="rlist">');
     expect(body.slice(first, first + 600)).toContain("소유자 확인됨");
@@ -98,5 +99,23 @@ describe("AI가 쓴 이름·소개 검사", () => {
     expect(body).toContain("Job watchers: 3 tools");
     expect(body).toContain("Tools that tell you when a long job stops or finishes.");
     expect(await (await ctx.fetchApp("/ko/collections")).text()).toContain("컴퓨터·작업 관리");
+  });
+});
+
+describe("직접 쓴 모음 이름(12/15: 번역투 글을 올리지 않기)", () => {
+  it("길이·규칙을 지키고, 번역투와 「도구」가 없다", () => {
+    const seen = new Set<string>();
+    for (const [tag, [en, ko, introEn, introKo]] of Object.entries(COLLECTION_NAMES)) {
+      expect(tag, tag).toMatch(/^[a-z0-9-]+$/);
+      for (const name of [`en:${en}`, `ko:${ko}`]) {
+        expect(seen.has(name), name).toBe(false);
+        seen.add(name);
+      }
+      expect(en, tag).not.toMatch(/[가-힣]|\btools?\b.*\btools?\b/i);
+      expect(introEn, tag).not.toMatch(/[가-힣]|^These tools/);
+      expect(introEn.length, tag).toBeLessThanOrEqual(160);
+      expect(`${ko} ${introKo}`.replace("개발 도구", ""), tag).not.toMatch(/도구|것을 도와|도움이 됩니다|작은 팀/);
+      expect(introKo, tag).toMatch(/요\.$/);
+    }
   });
 });

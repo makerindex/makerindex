@@ -8,8 +8,8 @@ import { ownershipBadge, toolHref } from "./parts";
 
 const A = {
   en: {
-    facts: { total: "Public tools", verified: "Owner verified", free: "Free", oss: "Open source", links: "Links opening (checked weekly)" },
-    factsNote: "This paragraph and these numbers are counted from the facts on the cards. They are not written by AI and are not a rating.",
+    facts: { total: "Tools listed here", verified: "Owner verified", free: "Price listed as free", oss: "Open source", links: "Links opening (checked weekly)" },
+    factsNote: "This paragraph and these numbers are produced automatically by counting the facts on the cards. They are not written by AI and are not a rating.",
     link: { ok: (d: string) => `Opened ${d}`, fail: (d: string) => `Not opening since ${d}`, none: "Not checked yet" },
     linkCol: "Link check",
     faqH: "Frequently asked questions",
@@ -29,14 +29,15 @@ const A = {
     },
     ev: {
       label: "Evidence",
-      verified: (d: string, how: string) => (d ? `Owner verified ${d} (${how})` : `Owner verified (${how})`),
+      link: "Main link:",
+      verified: (d: string, how: string, repo = false) => `${repo ? "Repository" : "Owner"} verified${d ? ` ${d}` : ""} (${how})`,
       updated: (d: string) => `Card updated ${d}`,
       byMaker: "Published by the maker",
       imported: "Imported from a public list",
       source: "source",
     },
     changesH: "Recent changes",
-    changesNote: "Up to the 5 latest.",
+    changesNote: "Shows up to the 5 most recent changes.",
     change: {
       added: (n: string) => `${n} added`,
       imported: (n: string) => `${n} added (imported from a public list)`,
@@ -46,28 +47,29 @@ const A = {
     and: " and ",
   },
   ko: {
-    facts: { total: "공개된 도구", verified: "소유자 확인됨", free: "무료", oss: "오픈소스", links: "링크 열림 (주마다 확인)" },
+    facts: { total: "여기 있는 소프트웨어", verified: "소유자 확인됨", free: "무료로 적힌 것", oss: "오픈소스", links: "링크 열림 (주마다 확인)" },
     factsNote: "이 문단과 숫자는 카드에 적힌 사실을 세어서 자동으로 써요. AI가 쓴 글이나 평가가 아니에요.",
     link: { ok: (d: string) => `${d} 열림`, fail: (d: string) => `${d}부터 안 열림`, none: "확인 전" },
     linkCol: "링크 확인",
     faqH: "자주 묻는 질문",
-    faqNote: "질문은 이런 페이지마다 같은 틀로 붙고, 답은 카드 사실로 자동으로 채워요. 해당하는 도구가 없으면 그 질문은 빠져요.",
+    faqNote: "질문은 이런 페이지마다 같은 틀로 붙고, 답은 카드 사실로 자동으로 채워요. 해당하는 소프트웨어가 없으면 그 질문은 빠져요.",
     q: {
-      free: "무료로 쓸 수 있는 도구는?",
-      oss: "코드가 공개된(오픈소스) 도구는?",
-      os: (os: string) => `${os}에서 쓸 수 있는 도구는?`,
-      verified: "만든 사람이 직접 확인한 도구는?",
+      free: "무료로 쓸 수 있는 소프트웨어는?",
+      oss: "코드가 공개된(오픈소스) 소프트웨어는?",
+      os: (os: string) => `${os}에서 쓸 수 있는 소프트웨어는?`,
+      verified: "만든 사람이 직접 확인한 소프트웨어는?",
     },
     a: {
       list: (n: number, names: string) => `모두 ${n}개예요: ${names}.`,
-      freemium: (names: string) => ` 무료로 시작하고 일부 기능이 유료인 도구: ${names}.`,
-      noFree: "완전히 무료인 도구는 없어요.",
-      allOs: (n: number) => `여기 있는 도구 ${n}개 모두 돼요.`,
-      verifiedHow: " 소유자 확인은 도구 사이트(메타 태그·확인 파일), DNS 기록, GitHub 저장소로 증명해요.",
+      freemium: (names: string) => ` 무료로 시작하고 일부 기능이 유료인 소프트웨어: ${names}.`,
+      noFree: "완전히 무료인 소프트웨어는 없어요.",
+      allOs: (n: number) => `여기 있는 소프트웨어 ${n}개 모두 돼요.`,
+      verifiedHow: " 소유자 확인은 공식 사이트(메타 태그·확인 파일), DNS 기록, GitHub 저장소로 증명해요.",
     },
     ev: {
       label: "근거",
-      verified: (d: string, how: string) => (d ? `소유자 확인 ${d} (${how})` : `소유자 확인 (${how})`),
+      link: "대표 링크:",
+      verified: (d: string, how: string, repo = false) => `${repo ? "저장소" : "소유자"} 확인${d ? ` ${d}` : ""} (${how})`,
       updated: (d: string) => `카드 갱신 ${d}`,
       byMaker: "만든 사람이 직접 올림",
       imported: "공개 목록에서 가져옴",
@@ -112,8 +114,8 @@ export function factsFor(tools: PublicTool[]): Facts {
 export function countsSentence(lang: Lang, f: Facts, opts: { skipVerified?: boolean } = {}): string {
   const parts: [number, string, string][] = [
     [f.free, "free", "무료가"],
-    [opts.skipVerified ? 0 : f.verified, "owner verified", "소유자가 직접 확인한 도구가"],
-    [f.oss, "open source", "코드가 공개된 도구가"],
+    [opts.skipVerified ? 0 : f.verified, "owner verified", "소유자가 직접 확인한 소프트웨어가"],
+    [f.oss, "open source", "코드가 공개된 소프트웨어가"],
   ];
   const used = parts.filter(([n]) => n > 0);
   if (!used.length) return "";
@@ -126,7 +128,7 @@ export function countsSentence(lang: Lang, f: Facts, opts: { skipVerified?: bool
 export function latestSentence(lang: Lang, f: Facts): string {
   if (!f.latest) return "";
   const d = formatDate(lang, f.latest.updated_at);
-  return lang === "ko" ? ` 가장 최근에 갱신된 도구는 ${f.latest.name}(${d})예요.` : ` The most recently updated is ${f.latest.name} (${d}).`;
+  return lang === "ko" ? ` 가장 최근에 갱신된 소프트웨어는 ${f.latest.name}(${d})예요.` : ` The most recently updated is ${f.latest.name} (${d}).`;
 }
 
 export function factsBox(lang: Lang, f: Facts) {
@@ -196,7 +198,7 @@ export function evidenceLine(lang: Lang, x: PublicTool, verifiedAt: string | und
   const m = t(lang);
   const how = x.verify_method ? ((m.tool.verifyMethod as Record<string, string>)[x.verify_method] ?? x.verify_method) : "";
   const imported = x.source.startsWith("import");
-  return html`<div class="ev"><b>${a.ev.label}</b>${x.ownership === "verified" ? html`<span>${a.ev.verified(formatDate(lang, verifiedAt), how)}</span>` : ""}<span>${linkCell(lang, x)}</span><span>${a.ev.updated(formatDate(lang, x.updated_at))}</span><span>${imported ? html`${a.ev.imported}${x.source_url ? html` · <a href="${x.source_url}" rel="nofollow noopener">${a.ev.source}</a>` : ""}` : a.ev.byMaker}</span></div>`;
+  return html`<div class="ev"><b>${a.ev.label}</b>${x.ownership === "verified" ? html`<span>${a.ev.verified(formatDate(lang, verifiedAt), how, x.verify_method === "github_repo")}</span>` : ""}<span>${a.ev.link} ${linkCell(lang, x)}</span><span>${a.ev.updated(formatDate(lang, x.updated_at))}</span><span>${imported ? html`${a.ev.imported}${x.source_url ? html` · <a href="${x.source_url}" rel="nofollow noopener">${a.ev.source}</a>` : ""}` : a.ev.byMaker}</span></div>`;
 }
 
 /** 「하나씩 보기」 목록(근거 줄 포함) */

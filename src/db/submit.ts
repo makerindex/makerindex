@@ -18,6 +18,7 @@ import { type Fetcher, linkAlive } from "./links";
 import { type Owner, logActivity } from "./owners";
 import { addRevision, cardValues, linkTaken, similarTool, takeQuota, uniqueSlug } from "./publish";
 import { siteHost } from "./verify";
+import { readCapped } from "./find-check";
 
 /** 한 계정이 하루에 올릴 수 있는 수(시안: 하루 3개) */
 export const SUBMIT_PER_DAY = 3;
@@ -264,7 +265,8 @@ async function checkSite(db: D1Database, owner: Owner, site: string, o: { fetche
       const res = await fetcher(site, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(8_000) });
       if (res.status >= 400 && ![401, 403, 405, 429].includes(res.status)) return { ok: false, code: "site_unreachable" };
       const type = res.headers.get("content-type") ?? "";
-      if (res.ok && (!type || /html|text/i.test(type))) facts = pageFacts((await res.text()).slice(0, PAGE_BYTES));
+      // 받는 크기에 상한을 둔다(아주 큰 응답으로 서버 메모리를 채우지 못하게)
+      if (res.ok && (!type || /html|text/i.test(type))) facts = pageFacts((await readCapped(res, PAGE_BYTES)).text);
       else await res.body?.cancel();
     } catch {
       return { ok: false, code: "site_unreachable" };

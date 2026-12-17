@@ -7,7 +7,7 @@ import type { GithubClaims } from "../lib/oidc";
 import type { ReviewResult } from "../lib/review";
 import { nowIso, utcDay } from "../lib/time";
 import { normalizeUrl } from "../lib/url";
-import { dailyQuota, logActivity, type Owner } from "./owners";
+import { dailyQuota, dropSiteVerifyIfMoved, logActivity, type Owner } from "./owners";
 
 /** 에이전트마다 처음 3건은 주인이 승인 */
 export const AUTO_PUBLISH_AFTER = 3;
@@ -291,6 +291,7 @@ export async function updateByAgent(db: D1Database, ctx: AgentCtx, slug: string,
   // 아직 공개된 적 없는 도구(승인 대기)는 그 자리에서 고친다
   if (tool.status === "pending") {
     await db.prepare(`UPDATE tools SET ${CARD_SET}, review_state = ?, updated_at = ? WHERE id = ?`).bind(...cardValues(card), hold ? "hold" : tool.review_state, now, tool.id).run();
+    await dropSiteVerifyIfMoved(db, tool.id, tool.card.url, card.url);
     await addRevision(db, tool.id, card, { agent: ctx.agent.id }, "live", hold ? "hold" : "ok");
     await logActivity(db, { actorType: "agent", actorId: ctx.agent.id, ownerId: ctx.owner.id, action: "tool.update", targetType: "tool", targetId: tool.id, detail: { changed } });
     return { ok: true, status: 200, slug, state: hold || tool.review_state === "hold" ? "held_for_review" : "pending_approval", action: "updated" };
@@ -302,6 +303,7 @@ export async function updateByAgent(db: D1Database, ctx: AgentCtx, slug: string,
     return { ok: true, status: 200, slug, state: hold ? "held_for_review" : "pending_approval", action: "edit_pending" };
   }
   await db.prepare(`UPDATE tools SET ${CARD_SET}, updated_at = ? WHERE id = ?`).bind(...cardValues(card), now, tool.id).run();
+  await dropSiteVerifyIfMoved(db, tool.id, tool.card.url, card.url);
   await addRevision(db, tool.id, card, { agent: ctx.agent.id }, "live", "ok");
   await logActivity(db, { actorType: "agent", actorId: ctx.agent.id, ownerId: ctx.owner.id, action: "tool.update", targetType: "tool", targetId: tool.id, detail: { changed } });
   return { ok: true, status: 200, slug, state: tool.status === "hidden" ? "hidden" : "published", action: "updated" };
@@ -408,6 +410,7 @@ export async function publishFromRepo(
       .prepare(`UPDATE tools SET ${CARD_SET}, review_state = ?, owner_id = COALESCE(owner_id, ?), updated_at = ? WHERE id = ?`)
       .bind(...cardValues(card), hold ? "hold" : review_state, owner?.id ?? null, now, id)
       .run();
+    await dropSiteVerifyIfMoved(db, id, before.url, card.url);
     await addRevision(db, id, card, { system: "repo_publish" }, "live", hold ? "hold" : "ok");
     await logActivity(db, { ...actor, action: "tool.update", targetType: "tool", targetId: id, detail: { changed, sha: claims.sha } });
     const state = status === "hidden" ? "hidden" : status === "pending" ? (hold || review_state === "hold" ? "held_for_review" : "pending_approval") : "published";

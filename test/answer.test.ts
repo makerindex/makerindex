@@ -85,13 +85,13 @@ describe("묶기·사실 문장", () => {
   it("숫자 문장은 0인 것을 빼고, 질문은 해당 도구가 있을 때만", () => {
     const tools = [t("A", [], { pricing: "free", open_source: true, license: "MIT", platforms: ["linux"] } as Partial<PublicTool>), t("B", [], { pricing: "freemium", platforms: ["linux"] } as Partial<PublicTool>)];
     const f = factsFor(tools);
-    expect(countsSentence("ko", f)).toBe(" 무료가 1개, 소유자가 직접 확인한 도구가 2개, 코드가 공개된 도구가 1개예요.");
+    expect(countsSentence("ko", f)).toBe(" 무료가 1개, 소유자가 직접 확인한 소프트웨어가 2개, 코드가 공개된 소프트웨어가 1개예요.");
     expect(countsSentence("en", f)).toBe(" Of these, 1 is free, 2 are owner verified and 1 is open source.");
     const faq = faqFor("ko", tools);
-    expect(faq.map((x) => x.q)).toEqual(["무료로 쓸 수 있는 도구는?", "코드가 공개된(오픈소스) 도구는?", "Linux에서 쓸 수 있는 도구는?", "만든 사람이 직접 확인한 도구는?"]);
+    expect(faq.map((x) => x.q)).toEqual(["무료로 쓸 수 있는 소프트웨어는?", "코드가 공개된(오픈소스) 소프트웨어는?", "Linux에서 쓸 수 있는 소프트웨어는?", "만든 사람이 직접 확인한 소프트웨어는?"]);
     expect(faq[0]!.a).toContain("모두 1개예요: A.");
-    expect(faq[0]!.a).toContain("일부 기능이 유료인 도구: B.");
-    expect(faq[2]!.a).toBe("여기 있는 도구 2개 모두 돼요.");
+    expect(faq[0]!.a).toContain("일부 기능이 유료인 소프트웨어: B.");
+    expect(faq[2]!.a).toBe("여기 있는 소프트웨어 2개 모두 돼요.");
   });
 });
 
@@ -104,13 +104,13 @@ describe("모음 페이지 보강", () => {
     expect(res.status).toBe(200);
     const body = await res.text();
     for (const s of [
-      "짧은 답", "모음에는 도구가 3개 있어요", "무료가 2개, 소유자가 직접 확인한 도구가 2개, 코드가 공개된 도구가 1개예요", "링크 열림 (주마다 확인)", "2/3",
-      "링크 확인", "12월 9일 열림", "확인 전", "자주 묻는 질문", "코드가 공개된(오픈소스) 도구는?", "(MIT)", '"@type":"FAQPage"', '"@type":"ItemList"',
+      "요약", "모음에는 소프트웨어가 3개 있어요", "무료가 2개, 소유자가 직접 확인한 소프트웨어가 2개, 코드가 공개된 소프트웨어가 1개예요", "링크 열림 (주마다 확인)", "2/3",
+      "링크 확인", "12월 9일 열림", "확인 전", "자주 묻는 질문", "코드가 공개된(오픈소스) 소프트웨어는?", "(MIT)", '"@type":"FAQPage"', '"@type":"ItemList"',
       "근거", "소유자 확인", "DNS 기록", "만든 사람이 직접 올림", "공개 목록에서 가져옴",
       "넣는 기준:", "확인하는 것:", "최근 바뀐 점", "추가 (공개 목록에서 가져옴)",
     ]) expect(body, s).toContain(s);
     const en = await (await ctx.fetchApp(`/collections/${TAG}`)).text();
-    for (const s of ["Short answer", "Link check", "Frequently asked questions", "Evidence", "Recent changes", "Published by the maker"]) expect(en, s).toContain(s);
+    for (const s of ["Summary", "Link check", "Frequently asked questions", "Evidence", "Recent changes", "Published by the maker"]) expect(en, s).toContain(s);
   });
 });
 
@@ -134,11 +134,11 @@ describe("「X 대신」 페이지", () => {
     expect(res.status).toBe(200);
     const body = await res.text();
     for (const s of [
-      `${PRODUCT} 대신 쓸 수 있는 개인 개발자의 도구 3개`, "짧은 답", `만든 사람이 ${PRODUCT} 대신 쓸 수 있다고 적은 도구는 3개예요`, `MakerIndex는 ${PRODUCT} 쪽과 관계가 없어요`,
-      'href="/ko/takedown"', "한눈에 비교", "링크 확인", "자주 묻는 질문", "근거", "소유자 확인된 도구만:", '"@type":"FAQPage"',
+      `${PRODUCT} 대신 쓸 수 있는 소프트웨어 3개`, "요약", `만든 사람이 ${PRODUCT} 대신 쓸 수 있다고 적은 소프트웨어는 3개예요`, `MakerIndex는 ${PRODUCT} 회사와 관계가 없어요`,
+      'href="/ko/takedown"', "한눈에 비교", "링크 확인", "자주 묻는 질문", "근거", "소유자 확인된 소프트웨어만:", '"@type":"FAQPage"',
     ]) expect(body, s).toContain(s);
-    expect(body).not.toContain("만든 사람이 직접 확인한 도구는?");
-    expect(await (await ctx.fetchApp(`/alternatives/${KEY}`)).text()).toContain(`Alternatives to ${PRODUCT}: 3 small tools`);
+    expect(body).not.toContain("만든 사람이 직접 확인한 소프트웨어는?");
+    expect(await (await ctx.fetchApp(`/alternatives/${KEY}`)).text()).toContain(`Alternatives to ${PRODUCT}: 3 tools`);
     expect(await (await ctx.fetchApp("/sitemap.xml")).text()).toContain(`${BASE}/alternatives/${KEY}`);
     const coll = await (await ctx.fetchApp(`/ko/collections/ans-alt-${RUN}`)).text();
     expect(coll).toContain(`href="/ko/alternatives/${KEY}"`);

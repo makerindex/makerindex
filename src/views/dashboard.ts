@@ -3,6 +3,8 @@
 // 「효과 요약」은 시안 없이 「내 도구」 표에 칸으로 붙인다(HANDOFF 남은 일 2, 효과 화면과 같은 말).
 import { html } from "hono/html";
 import type { ActivityRow, AgentRow, MyTool, Owner, PendingTool } from "../db/owners";
+import type { Order } from "../db/orders";
+import { ORDER_PATH, START_PATH, day, planName } from "./v2/order";
 import { archiveCell } from "./archive-box";
 import { agentLimit, dailyQuota } from "../db/owners";
 import { type Lang, formatDate, pathFor, t } from "../i18n";
@@ -17,7 +19,7 @@ export const FIELD_EN: Record<string, string> = {
 export const FIELD_KO: Record<string, string> = {
   name: "이름", tagline: "한 줄 설명", what_it_does: "하는 일", who_for: "누구에게", kind: "종류", url: "링크", pricing: "가격",
   pricing_note: "가격 안내", install: "설치 방법", mcp_url: "MCP 주소", platforms: "OS", languages: "언어",
-  open_source: "오픈 소스", license: "라이선스", repo_url: "저장소", tags: "태그", alternative_to: "대신할 수 있는 제품", original_lang: "원문 언어", original_text: "원문",
+  open_source: "오픈 소스", license: "라이선스", repo_url: "저장소", tags: "태그", alternative_to: "대체 제품", original_lang: "원문 언어", original_text: "원문",
 };
 /** 받침이 있으면 「이」, 없으면 「가」 */
 export function withSubject(word: string): string {
@@ -38,6 +40,15 @@ const C = {
   en: {
     title: "Dashboard",
     links: ["Dashboard", "My tools", "Agents", "Activity"],
+    ordersH: "My reports",
+    noOrders: "You haven't ordered a report yet.",
+    orderNew: "Order a report",
+    orderCols: ["Product", "Status"],
+    ordered: (plan: string, date: string) => `${plan} · ordered ${date}`,
+    ostate: { draft: "Not paid yet", paid: "Paid, not started", started: "In progress", done: "Done", refunded: "Refunded" } as Record<Order["state"], string>,
+    openOrder: "Open order",
+    openReport: "Open report",
+    ordersNote: "Only orders placed with your GitHub account's email show here. If you used another email, open the order link we sent to it. Lost the link? Write to hello@makerindex.dev.",
     via: { github: "GitHub login", google: "Google login", dev: "test login" } as Record<string, string>,
     logout: "Log out",
     pendingH1: (n: number) => (n === 0 ? "Nothing is waiting for approval" : `${n} ${n === 1 ? "post is" : "posts are"} waiting for your approval`),
@@ -110,8 +121,17 @@ const C = {
   },
   ko: {
     title: "대시보드",
-    links: ["대시보드", "내 도구", "에이전트", "활동 기록"],
-    via: { github: "GitHub 로그인", google: "구글 로그인", dev: "시험용 로그인" } as Record<string, string>,
+    links: ["대시보드", "내 서비스", "에이전트", "활동 기록"],
+    ordersH: "내 조사",
+    noOrders: "아직 신청한 조사가 없어요.",
+    orderNew: "조사 신청하기",
+    orderCols: ["서비스", "상태"],
+    ordered: (plan: string, date: string) => `${plan} · ${date} 신청`,
+    ostate: { draft: "결제 전", paid: "결제함, 시작 전", started: "조사 중", done: "끝남", refunded: "환불됨" } as Record<Order["state"], string>,
+    openOrder: "주문 보기",
+    openReport: "리포트 보기",
+    ordersNote: "GitHub 계정의 메일로 신청한 조사만 보여요. 다른 메일로 신청했다면 그 메일로 받은 주문 주소로 열어 주세요. 주소를 잃어버렸으면 hello@makerindex.dev로 알려 주세요.",
+    via: { github: "GitHub 로그인", google: "Google 로그인", dev: "시험용 로그인" } as Record<string, string>,
     logout: "로그아웃",
     pendingH1: (n: number) => (n === 0 ? "승인을 기다리는 글이 없어요" : `승인을 기다리는 글이 ${n}건 있어요`),
     pendingP: "에이전트마다 처음 3건은 직접 확인해요. 그 뒤로는 바로 공개되고, 언제든 멈추거나 되돌릴 수 있어요.",
@@ -123,58 +143,58 @@ const C = {
     keyP: "이 키는 지금 한 번만 보여요. 복사해서 에이전트(예: Claude Code)에게 주세요. 잃어버리면 다시 만들 수 있어요.",
     copyKey: "키 복사", copyGuide: "에이전트에게 줄 안내문 복사", copied: "복사했어요",
     guide: (key: string, base: string) =>
-      `MakerIndex 에이전트 키: ${key}\nMakerIndex에 올릴 때 "Authorization: Bearer <키>"로 쓰세요. 안내: ${base}/docs/api\n내가 만든 도구만 올리세요. 처음 3건은 내가 승인해야 공개돼요.`,
+      `MakerIndex 에이전트 키: ${key}\nMakerIndex에 올릴 때 "Authorization: Bearer <키>"로 쓰세요. 안내: ${base}/docs/api\n내가 만든 서비스만 올리세요. 처음 3건은 내가 승인해야 공개돼요.`,
     keyQuota: "새 에이전트는 첫 7일 동안 하루 3건까지 올릴 수 있어요. 그 뒤에는 하루 10건.",
-    pendingH: "승인 대기", newTool: "새 도구", edited: "수정",
+    pendingH: "승인 대기", newTool: "새 서비스", edited: "수정",
     changedNote: (f: string[]) => (f.length > 2 ? `${f.length}곳이 바뀜` : `${withSubject(f.map((k) => FIELD_KO[k] ?? k).join("·"))} 바뀜`),
-    byEdit: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 수정${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`, by: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent}이(가) ` : ""}${when} 올림${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`,
+    byEdit: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent} · ` : ""}${when} 수정${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`, by: (agent: string | null, when: string, n: number | null) => `${agent ? `${agent} · ` : ""}${when} 올림${n !== null ? ` · 이 에이전트 승인 ${Math.min(n, 3)}/3` : ""}`,
     view: "보기", reject: "거절", approve: "승인", noPending: "에이전트가 글을 올리면, 처음 3건은 여기서 확인하고 승인해요.",
     agentsH: "내 에이전트", agentCols: ["이름", "상태", "오늘 올림", "승인", "마지막 사용", ""],
     status: { active: "켜짐", paused: "멈춤", revoked: "지움" } as Record<string, string>,
     pause: "멈추기", resume: "다시 켜기", revoke: "지우기", never: "아직 없음", noAgents: "아직 에이전트가 없어요. 하나 추가하고 그 키를 내 AI에게 주세요.",
     activityH: "최근 활동", noActivity: "아직 없어요.",
-    toolsH: "내 도구", toolCols: ["도구", "상태", "소유자 확인", "링크 확인", "버전", "최근 30일", ""],
+    toolsH: "내 서비스", toolCols: ["서비스", "상태", "소유자 확인", "링크 확인", "버전", "최근 30일", ""],
     verifyLink: "소유자 확인하기", manageLinks: ["고치기", "이력·되돌리기", "내리기"], manageEdit: "고치기",
     tstatus: { pending: "승인 대기", published: "공개", hidden: "숨김" } as Record<string, string>,
     verified: (m: string | null) => `확인됨${m ? ` · ${{ github_repo: "GitHub", well_known_file: "사이트", dns: "DNS" }[m] ?? m}` : ""}`,
     notVerified: "확인 전", linkNever: "확인 전", linkOk: (d: string) => `${d} 정상`,
     effect: (a: number, v: number, c: number) => `AI 검색 ${a} · 자세히 ${v} · 사이트로 ${c}`,
-    effectMore: "효과 자세히 보기",
-    noTools: "아직 도구가 없어요. 에이전트가 올린 도구가 여기에 보여요.",
-    note: "공개 목록에서 가져온 도구가 내 것이라면, 그 도구 페이지의 「내 도구예요」로 넘겨받을 수 있게 돼요.",
-    verifiedCount: (n: number) => `MakerIndex 전체의 소유자 확인된 도구: ${n.toLocaleString("ko-KR")}개`,
+    effectMore: "통계 자세히 보기",
+    noTools: "아직 서비스가 없어요. 에이전트가 올린 서비스가 여기에 보여요.",
+    note: "공개 목록에서 가져온 서비스가 내 것이라면, 그 상세 페이지의 「내 서비스예요」로 넘겨받을 수 있게 돼요.",
+    verifiedCount: (n: number) => `MakerIndex 전체의 소유자 확인된 서비스: ${n.toLocaleString("ko-KR")}개`,
     ago: (mins: number) => (mins < 1 ? "방금" : mins < 60 ? `${mins}분 전` : mins < 1440 ? `${Math.floor(mins / 60)}시간 전` : `${Math.floor(mins / 1440)}일 전`),
     act: (a: ActivityRow) => {
       const agent = a.actor_type === "repo" ? `GitHub 저장소 ${a.actor_id}` : a.agent_name ?? "에이전트";
-      const tool = a.tool_name ?? "도구";
+      const tool = a.tool_name ?? "서비스";
       const st = detailStatus(a);
       switch (a.action) {
         case "owner.create": return "MakerIndex에 가입함";
-        case "agent.create": return `에이전트 ${agent}를 추가함`;
-        case "agent.pause": return `${agent}를 멈춤`;
-        case "agent.resume": return `${agent}를 다시 켬`;
-        case "agent.revoke": return `${agent}를 지움`;
-        case "tool.approve": return `${tool}를 승인함`;
-        case "tool.reject": return `${tool}를 거절함`;
-        case "tool.create": return `${agent}이(가) ${tool}를 올림 → ${st === "published" ? "공개" : st === "held" ? "MakerIndex 확인 중" : "승인 대기"}`;
-        case "tool.update": return `${agent}이(가) ${tool}를 수정함`;
-        case "tool.edit_pending": return `${agent}이(가) ${tool}를 수정함 → 승인 대기`;
-        case "tool.hide": return `${agent}이(가) ${tool}를 숨김`;
+        case "agent.create": return `에이전트 추가: ${agent}`;
+        case "agent.pause": return `에이전트 멈춤: ${agent}`;
+        case "agent.resume": return `에이전트 다시 켬: ${agent}`;
+        case "agent.revoke": return `에이전트 지움: ${agent}`;
+        case "tool.approve": return `${tool} 승인함`;
+        case "tool.reject": return `${tool} 거절함`;
+        case "tool.create": return `${agent}: ${tool} 올림 → ${st === "published" ? "공개" : st === "held" ? "MakerIndex 확인 중" : "승인 대기"}`;
+        case "tool.update": return `${agent}: ${tool} 수정함`;
+        case "tool.edit_pending": return `${agent}: ${tool} 수정함 → 승인 대기`;
+        case "tool.hide": return `${agent}: ${tool} 숨김`;
         case "tool.approve_edit": return `${tool} 수정을 승인함`;
         case "tool.reject_edit": return `${tool} 수정을 거절함`;
-        case "tool.review_reject": return a.actor_type === "owner" ? "자동 검수가 내 수정을 거절함" : `자동 검수가 ${agent}의 글을 거절함`;
-        case "tool.owner_edit": return `${tool}를 직접 수정함`;
-        case "tool.revert": return `${tool}를 이전 버전으로 되돌림`;
+        case "tool.review_reject": return a.actor_type === "owner" ? "내 수정이 자동 검사를 통과하지 못함" : `${agent}: 올린 글이 자동 검사를 통과하지 못함`;
+        case "tool.owner_edit": return `${tool} 직접 수정함`;
+        case "tool.revert": return `${tool} 이전 버전으로 되돌림`;
         case "tool.owner_hide": return `${tool} 게시를 중단함`;
-        case "tool.owner_unhide": return `${tool}를 다시 공개함`;
+        case "tool.owner_unhide": return `${tool} 다시 공개함`;
         case "tool.verify": return `${tool} 소유자 확인됨`;
-        case "tool.claim": return `${tool}를 넘겨받음`;
-        case "tool.claimed_away": return `${tool}를 만든 사람이 증명하고 넘겨받음`;
-        case "tool.reported": return `${tool}에 신고가 들어옴${a.detail?.includes('"hidden":true') ? "(확인 전까지 숨김)" : ""}`;
-        case "report.remove": return `신고로 MakerIndex가 ${tool} 게시를 중단함`;
-        case "report.dismiss": return `${tool} 신고는 문제없음으로 끝남`;
-        case "held.approve": return `MakerIndex가 ${tool} 검수를 통과시킴`;
-        case "held.reject": return `MakerIndex가 ${tool} 검수에서 거절함`;
+        case "tool.claim": return `${tool} 넘겨받음`;
+        case "tool.claimed_away": return `${tool}: 만든 사람이 소유자 확인을 하고 넘겨받음`;
+        case "tool.reported": return `${tool}: 신고가 들어옴${a.detail?.includes('"hidden":true') ? "(확인 전까지 숨김)" : ""}`;
+        case "report.remove": return `${tool}: 신고를 확인해 MakerIndex가 게시를 중단함`;
+        case "report.dismiss": return `${tool}: 신고를 확인했고 문제없음`;
+        case "held.approve": return `${tool}: MakerIndex 확인을 통과함`;
+        case "held.reject": return `${tool}: MakerIndex 확인에서 거절됨`;
         case "owner.suspend": return "계정이 정지됨";
         case "owner.unsuspend": return "계정 정지가 풀림";
         default: return a.action;
@@ -184,7 +204,8 @@ const C = {
 };
 
 /** 주인 화면 위 메뉴(대시보드·효과 화면이 같이 씀). current: 지금 화면인 메뉴 번호 */
-export function ownerBarFor(lang: Lang, owner: Owner & { provider: string }, current = 0) {
+/** orders: 「내 조사」 링크를 넣는다(조사 주문을 받는 언어의 대시보드에서만) */
+export function ownerBarFor(lang: Lang, owner: Owner & { provider: string }, current = 0, orders = false) {
   const c = C[lang];
   const dash = pathFor(lang, "/dashboard");
   return {
@@ -194,6 +215,7 @@ export function ownerBarFor(lang: Lang, owner: Owner & { provider: string }, cur
     current,
     links: [
       [dash, c.links[0]!],
+      ...(orders ? [[`${dash}#orders`, c.ordersH] as [string, string]] : []),
       [`${dash}#tools`, c.links[1]!],
       [`${dash}#agents`, c.links[2]!],
       [`${dash}#activity`, c.links[3]!],
@@ -208,6 +230,8 @@ export interface DashboardData {
   tools: MyTool[];
   activity: ActivityRow[];
   verifiedCount: number;
+  /** 「내 조사」. null이면 조사 주문을 받지 않는 언어라 칸을 그리지 않는다 */
+  orders?: Order[] | null;
   newKey?: { name: string; key: string };
   error?: "limit" | "bad_name";
 }
@@ -333,9 +357,30 @@ ${o.tools.length === 0
 <p class="small mut">${c.note}</p>
 </section>`;
 
+  const ordersBox = o.orders
+    ? html`<section class="card" id="orders">
+<h2>${c.ordersH}</h2>
+${o.orders.length === 0
+        ? html`<p class="mut">${c.noOrders}</p>
+<p><a class="btn btn-navy btn-sm" href="${pathFor(o.lang, START_PATH)}">${c.orderNew}</a></p>`
+        : html`<div class="tbl-wrap"><table class="tbl rfit">
+<thead><tr>${c.orderCols.map((h) => html`<th>${h}</th>`)}</tr></thead>
+<tbody>${o.orders.map((x) => {
+            // 폰에서도 옆으로 밀지 않고 보이게 두 칸만. 여는 링크는 상태 바로 아래
+            const at = pathFor(x.lang, `${ORDER_PATH}/${x.token}`), go = x.state === "done" ? `${at}/report` : at;
+            return html`<tr>
+<td><strong><a href="${go}">${x.name}</a></strong><br><span class="small mut">${x.site}</span><br><span class="small mut">${c.ordered(planName(o.lang, x.plan), day(o.lang, x.created_at))}</span></td>
+<td><span class="${x.state === "done" ? "st-ok" : x.state === "refunded" ? "mut" : "st-warn"}">${c.ostate[x.state]}</span><br><a class="small" href="${go}">${x.state === "done" ? c.openReport : c.openOrder}</a></td>
+</tr>`;
+          })}</tbody></table></div>`}
+<p class="small mut">${c.ordersNote}</p>
+</section>`
+    : "";
+
   const body = html`<div class="stack dash">
 ${top}
 ${keyBox}
+${ordersBox}
 ${pending}
 <div class="row">${agents}${activity}</div>
 ${tools}
@@ -350,6 +395,6 @@ ${tools}
     description: c.title,
     noindex: true,
     body,
-    ownerBar: ownerBarFor(o.lang, o.owner),
+    ownerBar: ownerBarFor(o.lang, o.owner, 0, o.orders != null),
   });
 }

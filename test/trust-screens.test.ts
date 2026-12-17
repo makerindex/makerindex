@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createSession } from "../src/db/owners";
 import { addRevision } from "../src/db/publish";
+import { stepCounts } from "../src/db/usage";
 import { checkCard } from "../src/lib/card";
 import { nowIso } from "../src/lib/time";
 import { BASE, startApp } from "./helpers";
@@ -81,7 +82,7 @@ describe("도구 관리 화면", () => {
     const res = await get(`/ko/dashboard/tools/${t.slug}`, me.cookie);
     expect(res.status).toBe(200);
     const body = await res.text();
-    for (const s of [`${t.card.name} 관리`, "카드 고치기", "버전 기록", "처음 올림", "이 도구 내리기", "소유자 확인하기", "효과 보기"]) expect(body).toContain(s);
+    for (const s of [`${t.card.name} 관리`, "카드 고치기", "버전 기록", "처음 올림", "이 서비스 내리기", "소유자 확인하기", "통계 보기"]) expect(body).toContain(s);
   });
 
   it("저장·잘못된 칸·남의 사이트에서 온 요청", async () => {
@@ -161,7 +162,7 @@ describe("주인 증명·넘겨받기 화면", () => {
     const res = await post(`/dashboard/tools/${t.slug}/verify/well_known_file`, { hl: "ko" }, me.cookie);
     expect(await res.text()).toContain("아직 못 찾았어요.");
     const theirs = await tool((await owner()).id, { ownership: "verified" });
-    expect(await (await get(`/ko/dashboard/tools/${theirs.slug}/verify`, me.cookie)).text()).toContain("이미 다른 소유자가 확인한 도구예요");
+    expect(await (await get(`/ko/dashboard/tools/${theirs.slug}/verify`, me.cookie)).text()).toContain("이미 다른 소유자가 확인한 서비스예요");
   });
 });
 
@@ -174,7 +175,7 @@ describe("신고 화면", () => {
     expect((await get("/ko/report?tool=no-such")).status).toBe(404);
     const noEmail = await post("/report", { hl: "ko", tool: t.slug, kind: "takedown", note: "mine", email: "" });
     expect(noEmail.status).toBe(422);
-    expect(await noEmail.text()).toContain("게시 중단 요청은 답장 받을 이메일이 꼭 필요해요");
+    expect(await noEmail.text()).toContain("게시 중단 요청은 답장받을 이메일이 꼭 필요해요");
     const ok = await post("/report", { hl: "ko", tool: t.slug, kind: "takedown", note: "mine", email: "maker@example.com" });
     const body = await ok.text();
     expect(body).toMatch(/접수 번호 R-[A-Z0-9]{4}/);
@@ -185,6 +186,14 @@ describe("신고 화면", () => {
 });
 
 describe("관리 화면", () => {
+  it("단계마다 최근 30일과 7일을 세고, 시험과 오래된 방문은 뺀다", async () => {
+    const put = (day: string, what: string, source: string, n: number) => ctx.env.DB.prepare("INSERT OR REPLACE INTO usage_daily (day, channel, what, source, count) VALUES (?, 'web', ?, ?, ?)").bind(day, what, source, n).run();
+    const now = new Date("2031-05-31T03:00:00Z");
+    for (const [day, what, source, n] of [["2031-05-30", "pricing", "google", 3], ["2031-05-10", "pricing", "direct", 4], ["2031-04-20", "pricing", "direct", 50], ["2031-05-30", "pricing", "self", 9], ["2031-05-30", "pricing", "nosignal", 9], ["2031-05-31", "order_made", "in", 1]] as const) await put(day, what, source, n);
+    const s = await stepCounts(ctx.env.DB, now);
+    expect(s.map((x) => [x.label, x.month, x.week])).toEqual([["무료 점검 실행", 0, 0], ["조사 소개", 0, 0], ["샘플 리포트", 0, 0], ["요금", 7, 3], ["신청", 1, 1]]);
+    await ctx.env.DB.prepare("DELETE FROM usage_daily WHERE day LIKE '2031-%'").run();
+  });
   it("대표만, 신고를 문제없음으로 처리하면 다시 보인다", async () => {
     const t = await tool(null, { source: "import_github" });
     await post("/report", { hl: "ko", tool: t.slug, kind: "takedown", note: "please remove", email: "m@example.com" });
@@ -198,12 +207,32 @@ describe("관리 화면", () => {
     expect(page).toContain("「please remove」");
     expect(page).toContain("가져온 도구 · 자동으로 숨김");
     expect(page).toContain('class="admin-badge"');
+    expect(page).toContain("점검에서 신청까지");
     const id = /\/admin\/reports\/(rep_[a-z0-9]+)\/dismiss/.exec(page.slice(page.indexOf(`href="/tools/${t.slug}"`)))?.[1];
     expect(id).toBeTruthy();
     expect((await post(`/admin/reports/${id}/dismiss`, {}, plain.cookie)).status).toBe(404);
     const done = await post(`/admin/reports/${id}/dismiss`, {}, boss.cookie);
     expect(done.headers.get("location")).toBe("/admin#reports");
     expect((await status(t.id)).status).toBe("published");
+  });
+  it("메일 칸: 연결이 없으면 버튼이 없고, 있으면 대표 주소로만 시험 메일을 보낸다", async () => {
+    const plain = await owner(), boss = await owner(true), sent: { to: string; subject: string; text: string }[] = [];
+    const off = await (await get("/admin", boss.cookie)).text();
+    expect(off).toContain("메일 연결이 없어서");
+    expect(off).not.toContain('action="/admin/mail-test"');
+    expect((await post("/admin/mail-test", {}, boss.cookie)).status).toBe(502);
+    ctx.env.EMAIL = { send: async (m: never) => void sent.push(m) };
+    try {
+      expect(await (await get("/admin", boss.cookie)).text()).toContain('action="/admin/mail-test"');
+      expect((await post("/admin/mail-test", {}, plain.cookie)).status).toBe(404);
+      expect((await post("/admin/mail-test", {}, boss.cookie, "https://evil.example")).status).toBe(403);
+      expect(sent).toHaveLength(0);
+      const r = await post("/admin/mail-test", { to: "someone@example.com" }, boss.cookie);
+      expect([r.status, sent.length, sent[0]!.to, sent[0]!.subject]).toEqual([200, 1, "hello@makerindex.dev", "MakerIndex 시험 메일"]);
+      expect(await r.text()).toContain("시험 메일을 보냈어요");
+    } finally {
+      delete ctx.env.EMAIL;
+    }
   });
 });
 

@@ -4,6 +4,7 @@ import { nowIso } from "../lib/time";
 import { applyCard, wouldAutoPublish } from "./manage";
 import { type Owner, logActivity, verifiedToolCount } from "./owners";
 import { reportCode } from "./reports";
+import { type StepCount, stepCounts } from "./usage";
 
 export interface OpenReport {
   id: string;
@@ -65,6 +66,7 @@ export interface AdminOverview {
   suspended: SuspendedOwner[];
   log: AdminLogRow[];
   verifiedCount: number;
+  steps: StepCount[];
 }
 
 const parseCodes = (s: string | null) => {
@@ -77,7 +79,7 @@ const parseCodes = (s: string | null) => {
 };
 
 export async function adminOverview(db: D1Database): Promise<AdminOverview> {
-  const [reports, heldNew, heldEdits, suspended, log, verifiedCount] = await Promise.all([
+  const [reports, heldNew, heldEdits, suspended, log, verifiedCount, steps] = await Promise.all([
     db
       .prepare(
         `SELECT r.id, r.kind, r.note, r.reporter_email, r.created_at, r.due_at, r.auto_hidden, r.tool_id,
@@ -109,6 +111,7 @@ export async function adminOverview(db: D1Database): Promise<AdminOverview> {
       )
       .all<AdminLogRow>(),
     verifiedToolCount(db),
+    stepCounts(db),
   ]);
   const by = (agent: string | null, repo: string | null, system: string | null) => (system === "repo_publish" || (!agent && repo) ? `repo:${repo ?? ""}` : agent ? `agent:${agent}` : "owner");
   const held: HeldItem[] = [
@@ -135,6 +138,7 @@ export async function adminOverview(db: D1Database): Promise<AdminOverview> {
     suspended: suspended.results,
     log: log.results,
     verifiedCount,
+    steps,
   };
 }
 

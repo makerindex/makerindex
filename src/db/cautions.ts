@@ -10,7 +10,7 @@ import { type AiBinding, JUDGE_MODELS } from "../lib/review";
 import { addHours, nowIso } from "../lib/time";
 
 /** 한 번에 검사하는 도구 수(도구마다 AI 2번 — 예약 작업 한 번의 Worker 요청 한도 안에서) */
-export const CAUTION_PER_RUN = 8;
+export const CAUTION_PER_RUN = 16; // 12/12: 8 → 16(가져오기를 하루 약 65장으로 올리면서, 홀수 시 12번 × 16 = 하루 192장까지)
 
 export const NOT_ALLOWED = ["scam", "phishing", "malware", "account_theft", "token_sale", "piracy"] as const;
 export const AI_REPORT_PREFIX = "[AI 점검] 안 올림 대상으로 보여요:";

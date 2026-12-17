@@ -7,6 +7,7 @@ import type { Env } from "../env";
 import { randomToken } from "../lib/crypto";
 import { newId } from "../lib/ids";
 import { nowIso } from "../lib/time";
+import { normalizeUrl } from "../lib/url";
 import { type Owner, logActivity } from "./owners";
 import { takeQuota } from "./publish";
 
@@ -112,7 +113,9 @@ export type VerifyFailure =
   | "dns_no_record"
   | "dns_unavailable"
   | "meta_missing"
-  | "repo_file_missing";
+  | "repo_file_missing"
+  | "no_order"
+  | "order_line_gone";
 
 export type VerifyResult = { ok: true; claimed: boolean; method: VerifyMethod } | { ok: false; code: VerifyFailure; detail?: string };
 
@@ -136,7 +139,7 @@ async function checkGithub(env: Env, githubId: string | null, repo: { owner: str
   return null;
 }
 
-async function checkFile(host: string, token: string): Promise<VerifyResult | null> {
+export async function checkFile(host: string, token: string): Promise<VerifyResult | null> {
   let res: Response;
   try {
     res = await fetch(wellKnownUrl(host), { headers: { "User-Agent": "MakerIndex" }, redirect: "follow", signal: timeout() });
@@ -159,7 +162,7 @@ async function checkFile(host: string, token: string): Promise<VerifyResult | nu
 }
 
 /** 홈페이지(https://host/)의 <head>에 <meta name="makerindex-verify" content="확인 문자">. 다른 사이트로 넘어가면 인정하지 않는다 */
-async function checkMeta(host: string, token: string): Promise<VerifyResult | null> {
+export async function checkMeta(host: string, token: string): Promise<VerifyResult | null> {
   const home = `https://${host}/`;
   let res: Response;
   try {
@@ -207,7 +210,7 @@ async function checkRepoFile(repo: { owner: string; repo: string }, token: strin
   return text.split(/\r?\n/).some((line) => line.trim() === tokenLine(token)) ? null : { ok: false, code: "file_no_token" };
 }
 
-async function checkDns(host: string, token: string): Promise<VerifyResult | null> {
+export async function checkDns(host: string, token: string): Promise<VerifyResult | null> {
   let res: Response;
   try {
     res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(dnsName(host))}&type=TXT`, {
@@ -254,7 +257,11 @@ export async function runVerification(db: D1Database, env: Env, owner: Owner, sl
     await db.prepare("UPDATE verifications SET checked_at = ? WHERE owner_id = ? AND tool_id = ? AND token = ?").bind(nowIso(), owner.id, tool.id, token).run();
   }
   if (failed) return failed;
+  return markVerified(db, owner, tool, method, via);
+}
 
+/** 확인을 통과한 뒤: 도구를 이 주인 것으로 하고 「주인 확인됨」을 붙인다(runVerification·runOrderVerification이 함께 씀) */
+async function markVerified(db: D1Database, owner: Owner, tool: VerifyTool, method: VerifyMethod, via: CheckMethod | "order"): Promise<VerifyResult> {
   const now = nowIso();
   const before = tool.owner_id;
   const claimed = before !== owner.id;
@@ -277,4 +284,96 @@ export async function runVerification(db: D1Database, env: Env, owner: Owner, sl
     await logActivity(db, { actorType: "system", actorId: null, ownerId: before, action: "tool.claimed_away", targetType: "tool", targetId: tool.id, detail: { method, via } });
   }
   return { ok: true, claimed, method };
+}
+
+// ── 유료 조사의 주인 확인과 카드 소유자 확인 잇기(고객 행동 지도 7번, 12/17 대표 「7 진행해」) ──
+// 같은 사이트에 한 번 넣은 확인 줄을 양쪽에서 쓴다. 어느 쪽이든 그 줄이 지금 사이트에 있는지 다시 본다.
+// 조사 → 카드: 주문 메일과 로그인한 GitHub의 확인된 메일이 같을 때만(주문은 로그인 없이 하므로).
+// 카드 → 조사: 로그인한 주인이 소유자 확인을 마친 카드의 줄만(남의 사이트에 붙은 줄로 남이 조사 동의를 받지 못하게).
+
+/** www.를 뗀 이름으로 같은 사이트인지 */
+export const sameSite = (a: string, b: string) => a.replace(/^www\./, "") === b.replace(/^www\./, "");
+
+type Check = (host: string, token: string) => Promise<VerifyResult | null>;
+const SITE_CHECKS: [proof: "file" | "meta" | "dns", stored: VerifyMethod, check: Check][] = [
+  ["file", "well_known_file", checkFile],
+  ["meta", "well_known_file", checkMeta],
+  ["dns", "dns", checkDns],
+];
+
+/** 이 줄이 지금 사이트에 있으면 어느 방법으로 찾았는지, 없으면 null */
+export async function findSiteLine(host: string, token: string): Promise<{ proof: "file" | "meta" | "dns"; stored: VerifyMethod } | null> {
+  for (const [proof, stored, check] of SITE_CHECKS) if ((await check(host, token)) === null) return { proof, stored };
+  return null;
+}
+
+/** 이 주인이 같은 메일로 주문해 주인 확인까지 마친 조사(최근 것부터) */
+export async function orderLinesFor(db: D1Database, ownerId: string, host: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT o.site, o.owner_token FROM orders o JOIN owners w ON w.id = ? AND w.email IS NOT NULL AND w.email != ''
+       WHERE lower(o.email) = lower(w.email) AND o.owner_proof IS NOT NULL AND o.owner_token IS NOT NULL AND o.state IN ('paid', 'started', 'done')
+       ORDER BY o.paid_at DESC LIMIT 20`,
+    )
+    .bind(ownerId)
+    .all<{ site: string; owner_token: string }>();
+  const out: string[] = [];
+  for (const r of results) {
+    const h = siteHost(r.site);
+    if (h && sameSite(h, host) && !out.includes(r.owner_token)) out.push(r.owner_token);
+  }
+  return out;
+}
+
+/** 조사에서 확인한 줄로 카드 소유자 확인을 끝낸다 */
+export async function runOrderVerification(db: D1Database, owner: Owner, slug: string): Promise<VerifyResult> {
+  const tool = await findVerifyTool(db, slug);
+  if (!tool) return { ok: false, code: "not_found" };
+  const state = verifyState(tool, owner.id);
+  if (state === "verified_other") return { ok: false, code: "verified_other" };
+  if (state === "verified_mine") return { ok: false, code: "already_verified" };
+  const host = siteHost(tool.url);
+  if (!host) return { ok: false, code: "bad_host" };
+  const lines = await orderLinesFor(db, owner.id, host);
+  if (!lines.length) return { ok: false, code: "no_order" };
+  if (!(await takeQuota(db, "repo_quota", "key", `verify:${owner.id}`, CHECKS_PER_DAY))) return { ok: false, code: "too_many_checks" };
+  for (const token of lines.slice(0, 3)) {
+    const hit = await findSiteLine(host, token);
+    if (hit) return markVerified(db, owner, tool, hit.stored, "order");
+  }
+  return { ok: false, code: "order_line_gone" };
+}
+
+/** 이 주인이 소유자 확인을 마친 카드 중 같은 사이트의 확인 줄(사이트 파일·메타 태그·DNS로 확인한 것만) */
+export async function cardLinesFor(db: D1Database, ownerId: string, host: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.url, v.token FROM tools t JOIN verifications v ON v.tool_id = t.id AND v.owner_id = t.owner_id
+       WHERE t.owner_id = ? AND t.ownership = 'verified' AND t.status != 'removed' AND v.token != '-' AND v.method IN ('well_known_file', 'dns')
+       ORDER BY v.created_at DESC LIMIT 20`,
+    )
+    .bind(ownerId)
+    .all<{ url: string; token: string }>();
+  const out: string[] = [];
+  for (const r of results) {
+    const h = siteHost(r.url);
+    if (h && sameSite(h, host) && !out.includes(r.token)) out.push(r.token);
+  }
+  return out;
+}
+
+/** 조사한 사이트의 공개 카드(넣은 주소나 첫 화면 주소가 같은 것) */
+export async function cardForSite(db: D1Database, site: string): Promise<string | null> {
+  let origin: string;
+  try {
+    origin = new URL(site).origin;
+  } catch {
+    return null;
+  }
+  const norms = [...new Set([site, `${origin}/`].map((u) => normalizeUrl(u)))];
+  const hit = await db
+    .prepare(`SELECT slug FROM tools WHERE status = 'published' AND url_norm IN (${norms.map(() => "?").join(",")}) LIMIT 1`)
+    .bind(...norms)
+    .first<{ slug: string }>();
+  return hit?.slug ?? null;
 }

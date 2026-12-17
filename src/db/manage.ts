@@ -4,7 +4,7 @@ import { type Card, checkCard } from "../lib/card";
 import type { ReviewResult } from "../lib/review";
 import { nowIso } from "../lib/time";
 import { AUTO_PUBLISH_AFTER, CARD_COLS, CARD_SET, type CardRow, addRevision, cardValues, changedFields, linkTaken, rowToCard } from "./publish";
-import { type Owner, logActivity } from "./owners";
+import { type Owner, dropSiteVerifyIfMoved, logActivity } from "./owners";
 import type { ArchiveFacts } from "./archive";
 
 export interface ManageTool {
@@ -110,8 +110,10 @@ export async function toolRevisions(db: D1Database, tool: ManageTool): Promise<R
 
 /** 카드를 지금 판으로 쓴다(같은 링크가 이미 있으면 false) */
 export async function applyCard(db: D1Database, toolId: string, card: Card): Promise<boolean> {
+  const before = await db.prepare("SELECT url FROM tools WHERE id = ?").bind(toolId).first<{ url: string }>();
   try {
     await db.prepare(`UPDATE tools SET ${CARD_SET}, updated_at = ? WHERE id = ?`).bind(...cardValues(card), nowIso(), toolId).run();
+    if (before) await dropSiteVerifyIfMoved(db, toolId, before.url, card.url);
     return true;
   } catch (e) {
     if (String(e).includes("UNIQUE")) return false;

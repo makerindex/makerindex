@@ -174,7 +174,7 @@ describe("사실 모으기", () => {
     expect(good).toContain("postinstall: node install.js");
     expect(good).toContain("배포본에 출처 증명이 붙어 있어요");
     expect(good).toContain("공개된 보안 권고 2건");
-    expect(good).toContain("뜻하지 않는 것");
+    expect(good).toContain("이런 뜻은 아니에요");
     expect(good).toContain("확인하지 않은 것");
     expect(good).toContain("실행하면 실제로 하는 일 · 배포본이 저장소 코드와 같은지 · 만든 사람의 신원 · 다음 업데이트");
     expect(good).toContain(`/ko/report?tool=${slug("good")}&amp;kind=wrong_info&amp;check=1`);
@@ -191,9 +191,9 @@ describe("사실 모으기", () => {
     expect(bad).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(bad).not.toContain("<b>x</b>");
 
-    // PyPI: 소스 꾸러미뿐 · 파일 증명(12/12)
+    // PyPI: 소스 배포본만 있음 · 파일 증명(12/12)
     const py = await page("py");
-    expect(py).toContain("소스 꾸러미뿐이라, 설치할 때 그 패키지의 빌드 코드가 돌아요");
+    expect(py).toContain("소스 배포본만 있어서, 설치할 때 그 패키지의 빌드 코드가 실행돼요");
     expect(py).toContain("배포본에 출처 증명이 붙어 있어요");
     expect((await api("py")).tool.before_install!.facts.map((f) => f.fact)).toEqual(["vuln_records", "builds_from_source", "has_provenance", "github_repo"]);
     // 보관된 저장소
@@ -284,7 +284,7 @@ describe("원격 MCP 도구 설명 지문", () => {
     expect(row).toMatchObject({ mcp_hash: "h2", mcp_first_at: "2026-12-01T00:00:00.000Z", mcp_changed_at: "2026-12-15T00:00:00.000Z", mcp_seen_at: "2026-12-15T00:00:00.000Z" });
     expect(await facts()).toEqual(["tool_descriptions_changed", "connects_without_login"]);
     const html = await page("none");
-    expect(html).toContain("도구 설명이 12월 15일에 바뀜");
+    expect(html).toContain("MCP 도구 설명이 12월 15일에 바뀜");
     expect(html).toContain("12월 1일부터 지켜봄");
   });
   it("주소가 바뀌면 처음부터 다시 본다", async () => {

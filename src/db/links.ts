@@ -1,6 +1,7 @@
 // 링크 확인: 하루 한 번(예약 작업) 일주일 넘게 확인하지 않은 공개 도구의 대표 링크를 연다.
 // 막힌 것처럼 보여도(401·403·405·429) 사이트가 살아 있는 것으로 본다 — 봇을 막는 사이트가 많아서.
 import { nowIso } from "../lib/time";
+import { cleanupAsks, cleanupCheckStats, cleanupOrders, cleanupSearchLinks } from "./keep";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -50,6 +51,8 @@ export async function checkLinks(db: D1Database, limit = 20, fetcher: Fetcher = 
 
 /** 하루 한 번 정리(개인정보 처리방침의 보관 기간): 지난 한도 기록 7일, 끝난 로그인 정보, 처리 1년 지난 신고의 답장 이메일, 180일 지난 빈 검색, 400일 지난 쓰임 숫자 */
 export async function cleanup(db: D1Database, now = new Date()): Promise<void> {
+  // 표를 아직 만들지 않은 DB에서도 나머지 정리는 그대로 돈다
+  for (const clean of [cleanupAsks, cleanupOrders, cleanupSearchLinks, cleanupCheckStats]) await clean(db, now).catch((err) => console.error(clean.name, err instanceof Error ? err.message : err));
   const day7 = new Date(now.getTime() - 7 * 864e5).toISOString().slice(0, 10);
   const year = new Date(now.getTime() - 365 * 864e5).toISOString();
   const day180 = new Date(now.getTime() - 180 * 864e5).toISOString().slice(0, 10);

@@ -10,7 +10,8 @@ import { FIELD_EN, FIELD_KO, ownerBarFor } from "./dashboard";
 import { page } from "./layout";
 import { archiveBox } from "./archive-box";
 import type { ArchiveNotice } from "../db/archive";
-import { badgeCodes, badgeSvg } from "./badge";
+import { badgeByOf, badgeCodes, badgeSvg } from "./badge";
+import { emptyFields, fillGuide } from "./guide";
 
 export type ManageNotice = "saved" | "unchanged" | "held" | "reverted" | "hidden" | "unhidden" | "failed" | "verified" | "claimed" | "still_using" | "link_ok" | "link_bad";
 
@@ -21,6 +22,7 @@ const C = {
     crumb: "Manage",
     stats: "See results",
     publicPage: "Public page",
+    checkSite: "Check my site for free",
     status: { pending: "Waiting for approval", published: "Public", hidden: "Hidden" } as Record<string, string>,
     hiddenBy: { owner: "you hid it", report: "hidden after a report", admin: "hidden by MakerIndex" } as Record<string, string>,
     verified: (m: string) => `Owner verified (${m})`,
@@ -72,7 +74,7 @@ const C = {
     pendingP: "It goes public when you approve it on the dashboard.",
     pendingLink: "Waiting for approval",
     badgeH: "Add a badge",
-    badgeP: "Put it on your site or your repository's README so visitors can see the maker verified this tool. It links to this tool's page on MakerIndex.",
+    badgeP: "Put it on your site or README, and visitors can see right away that the maker verified this listing. Clicking it opens your page on MakerIndex.",
     badgeHtml: "On a website (HTML)",
     badgeMd: "In a repository README (Markdown)",
     badgeDark: "For a dark background",
@@ -86,15 +88,16 @@ const C = {
       "Loading the badge picture stores nothing about visitors (no cookies). Only clicks through the badge are counted.",
       "You can also ask your AI: \"Add the MakerIndex badge to the README.\" The AI guide has the same code.",
     ],
-    badgeNeedVerify: "Only owner-verified tools can have a badge. Verify with one meta tag or file on your site, a DNS record or your GitHub repository, and it appears right away.",
+    badgeNeedVerify: "Verify ownership and your badge is ready right away. It shows visitors that the maker verified this listing.",
     badgeVerify: "Verify ownership",
   },
   ko: {
     title: (n: string) => `${n} 관리`,
-    crumbTools: "내 도구",
+    crumbTools: "내 서비스",
     crumb: "관리",
-    stats: "효과 보기",
+    stats: "통계 보기",
     publicPage: "공개 페이지 보기",
+    checkSite: "내 사이트 무료 점검",
     status: { pending: "승인 대기", published: "공개", hidden: "숨김" } as Record<string, string>,
     hiddenBy: { owner: "내가 게시 중단", report: "신고로 잠깐 숨김", admin: "MakerIndex가 숨김" } as Record<string, string>,
     verified: (m: string) => `소유자 확인됨(${m})`,
@@ -105,25 +108,25 @@ const C = {
     notice: {
       saved: "저장했어요. 카드가 바뀌었어요.",
       unchanged: "바뀐 곳이 없어요.",
-      held: "저장했지만 자동 검수가 확신하지 못했어요. MakerIndex 사람이 본 뒤에 바뀌고, 그때까지는 지금 카드가 그대로 보여요.",
+      held: "저장했지만 자동 검사만으로 판단하기 어려웠어요. 담당자가 확인한 뒤에 바뀌고, 그때까지는 지금 카드가 그대로 보여요.",
       reverted: "되돌렸어요. 그 버전이 현재 버전이 됐어요.",
       hidden: "내렸어요. 목록·검색·AI 결과와 공개 페이지에서 빠졌어요.",
       unhidden: "다시 공개했어요.",
       failed: "처리하지 못했어요. 페이지를 새로 고친 뒤 다시 해 주세요.",
       verified: "소유자 확인됐어요.",
-      claimed: "이제 내 도구예요.",
+      claimed: "이제 내 서비스예요.",
       still_using: "고마워요. 1년 동안 다시 묻지 않아요.",
       link_ok: "링크가 열렸어요. 링크 문제를 지웠어요.",
       link_bad: "아직 링크가 열리지 않아요. 주소를 확인하거나 카드의 링크를 고쳐 주세요.",
     } as Record<ManageNotice, string>,
-    repoH: "이 도구는 GitHub 저장소에서 올라와요",
+    repoH: "이 서비스는 GitHub 저장소에서 올라와요",
     repoP: (repo: string) => html`카드는 저장소 <code>${repo}</code>의 <code>makerindex.json</code>에서 와요. 여기서 고치면 다음에 저장소가 바뀔 때 덮어써지니, 내 AI에게 그 파일을 고쳐 달라고 하세요. 내리기와 되돌리기는 여기서 할 수 있어요.`,
     editH: "카드 고치기",
     editNote: "보통은 내 AI가 고쳐요. 직접 고칠 때만 쓰세요.",
     errorsH: "아래를 고친 뒤 다시 저장해 주세요:",
-    hint: { tagline: "(영어, 10~120자)", what_it_does: "(20~800자)", who_for: "(10~300자)", platforms: "(쉼표로)", tags: "(5개까지)", languages: "(en, ko 같은 코드)", alternative_to: "(다른 제품 이름, 쉼표로, 3개까지 · 소유자 확인된 도구만 보여요)" } as Record<string, string>,
-    more: "항목 더 보기 (설치 방법·MCP 주소·라이선스·저장소·언어·대신할 수 있는 제품)",
-    reviewNote: "저장하면 AI가 쓴 글과 같은 자동 검수를 거쳐요. 링크·HTML·AI에게 하는 지시처럼 보이는 글은 막혀요.",
+    hint: { tagline: "(영어, 10~120자)", what_it_does: "(20~800자)", who_for: "(10~300자)", platforms: "(쉼표로)", tags: "(5개까지)", languages: "(en, ko 같은 코드)", alternative_to: "(다른 제품 이름, 쉼표로, 3개까지 · 소유자 확인된 서비스만 보여요)" } as Record<string, string>,
+    more: "항목 더 보기 (설치 방법·MCP 주소·라이선스·저장소·언어·대체 제품)",
+    reviewNote: "저장하면 AI가 쓴 글과 똑같이 자동 검사를 거쳐요. 링크·HTML·AI에게 하는 지시처럼 보이는 글은 막혀요.",
     save: "저장하기",
     cancel: "취소",
     histH: "버전 기록",
@@ -138,29 +141,29 @@ const C = {
     revert: "이 버전으로 되돌리기",
     hideH: "내리기",
     hideP: "내리면 목록·검색·AI 결과와 공개 페이지에서 바로 빠져요. 카드와 이력은 남아 있어서 언제든 다시 올릴 수 있어요.",
-    hide: "이 도구 내리기",
+    hide: "이 서비스 내리기",
     unhide: "다시 공개하기",
-    hiddenP: "지금 내려 둔 도구예요. 언제든 다시 공개할 수 있어요.",
-    reportHiddenP: "신고가 들어와 잠깐 숨겼어요. MakerIndex 사람이 24시간 안에 확인해요.",
-    adminHiddenP: "MakerIndex가 숨긴 도구예요. 잘못됐다면 게시 중단 요청 페이지로 알려 주세요.",
+    hiddenP: "지금 내려 둔 서비스예요. 언제든 다시 공개할 수 있어요.",
+    reportHiddenP: "신고가 들어와 잠깐 숨겼어요. 담당자가 24시간 안에 확인해요.",
+    adminHiddenP: "MakerIndex가 숨긴 서비스예요. 잘못됐다면 게시 중단 요청 페이지로 알려 주세요.",
     pendingP: "대시보드에서 승인하면 공개돼요.",
     pendingLink: "승인 대기 보기",
     badgeH: "배지 달기",
-    badgeP: "내 사이트나 저장소 README에 붙이면, 보는 사람이 「만든 사람이 직접 확인한 도구」라는 걸 알 수 있어요. 누르면 MakerIndex의 이 도구 페이지로 가요.",
+    badgeP: "내 사이트나 README에 붙이면 만든 사람이 직접 확인한 서비스라는 것을 방문자가 바로 알 수 있어요. 배지를 누르면 MakerIndex에 있는 내 서비스 페이지가 열려요.",
     badgeHtml: "웹사이트에 (HTML)",
     badgeMd: "저장소 README에 (Markdown)",
     badgeDark: "어두운 배경용",
     copy: "복사",
     copied: "복사됨",
     badgeClicks: (n: number) => html`<strong>${n}</strong>명 · 지난 30일 배지를 눌러 들어온 사람`,
-    badgeStats: "효과 화면 보기",
-    badgeArchived: "지금은 보관된 도구라, 다시 돌아올 때까지 배지가 체크 없이 「Listed」로 보여요.",
+    badgeStats: "통계 화면 보기",
+    badgeArchived: "지금은 보관된 서비스라, 다시 돌아올 때까지 배지가 체크 없이 「Listed」로 보여요.",
     badgeNotes: [
       "배지를 달아도 MakerIndex 안의 순서는 바뀌지 않아요. 돈을 내도 마찬가지예요.",
       "배지 그림을 불러올 때 방문자 정보는 저장하지 않아요(쿠키 없음). 세는 것은 배지를 눌러 들어온 수뿐이에요.",
       "내 AI에게 「MakerIndex 배지를 README에 달아 줘」라고 해도 돼요. AI 안내서에 같은 코드가 있어요.",
     ],
-    badgeNeedVerify: "배지는 소유자 확인을 마친 도구만 달 수 있어요. 홈페이지 메타 태그·확인 파일, DNS 기록, GitHub 저장소 중 하나로 확인하면 바로 생겨요.",
+    badgeNeedVerify: "소유자 확인을 마치면 배지가 바로 생겨요. 만든 사람이 직접 확인한 서비스라는 것을 방문자에게 보여 줄 수 있어요.",
     badgeVerify: "소유자 확인하기",
   },
 };
@@ -211,6 +214,7 @@ export function managePage(o: ManagePageData) {
     ? html`<div class="${o.notice === "failed" ? "err" : "note"}" role="status">${c.notice[o.notice]}</div>`
     : "";
 
+  const missing = tool.status === "hidden" ? [] : emptyFields(tool.card, tool.ownership === "verified");
   const editBox =
     tool.publish_method === "repo"
       ? html`<section class="card note-card" id="edit"><h2>${c.repoH}</h2><p>${c.repoP(tool.github_repo ?? "")}</p></section>`
@@ -226,7 +230,7 @@ ${area("what_it_does", 5)}
 ${area("who_for", 3)}
 <div class="grid2">${select("kind", KINDS, m.kind as Record<string, string>)}${select("pricing", PRICINGS, m.pricing as Record<string, string>)}${input("platforms")}${input("tags")}</div>
 <p class="tiny mut" style="margin:0">${o.lang === "ko" ? "OS" : "Platforms"}: ${PLATFORMS.join(", ")}</p>
-<details${["install", "mcp_url", "license", "repo_url", "languages", "pricing_note", "alternative_to"].some((k) => bad.has(k)) ? raw(" open") : ""}><summary>${c.more}</summary>
+<details id="more"${missing.length || ["install", "mcp_url", "license", "repo_url", "languages", "pricing_note", "alternative_to"].some((k) => bad.has(k)) ? raw(" open") : ""}><summary>${c.more}</summary>
 <div class="grid2" style="margin-top:12px">${input("pricing_note")}${input("license")}${input("repo_url", "url")}${input("mcp_url", "url")}${input("languages")}${input("alternative_to")}
 <div class="f"><label class="check"><input type="checkbox" name="open_source" value="1"${v.open_source === true || v.open_source === "1" ? raw(" checked") : ""}> ${F.open_source}</label></div></div>
 ${area("install", 3)}
@@ -266,7 +270,8 @@ ${area("install", 3)}
         : html`<section class="card" id="hide"><p class="small" style="margin:0">${c.pendingP} <a href="${dash}#pending">${c.pendingLink}</a></p></section>`;
 
   // 주인 확인 배지(시안 design/mockup-v1/Badge.dc.html). 공개된 도구에만
-  const codes = badgeCodes(o.baseUrl, tool.slug);
+  const by = badgeByOf(tool.verify_method);
+  const codes = badgeCodes(o.baseUrl, tool.slug, by);
   const badgeBox =
     tool.status !== "published"
       ? ""
@@ -274,7 +279,7 @@ ${area("install", 3)}
         ? html`<section class="card" id="badge"><h2>${c.badgeH}</h2><div class="acts-row" style="align-items:center"><p style="margin:0;flex:1 1 420px">${c.badgeNeedVerify}</p><a class="btn btn-navy" href="${pathFor(o.lang, `${base}/verify`)}">${c.badgeVerify}</a></div></section>`
         : html`<section class="card" id="badge"><h2>${c.badgeH}</h2>
 <p>${c.badgeP}</p>
-<div class="badge-prev">${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified"))}<span class="dark">${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified", "card", "dark"))}</span>${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified", "flat"))}</div>
+<div class="badge-prev">${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified", "card", "light", by))}<span class="dark">${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified", "card", "dark", by))}</span>${raw(badgeSvg(tool.life.archived_at ? "listed" : "verified", "flat", "light", by))}</div>
 ${tool.life.archived_at ? html`<p class="small">${c.badgeArchived}</p>` : ""}
 <div class="badge-codes">
 <div><label for="badge-html"><strong>${c.badgeHtml}</strong></label><textarea id="badge-html" class="code" readonly rows="3" data-main="${codes.html}" data-alt="${codes.htmlDark}">${codes.html}</textarea>
@@ -289,11 +294,12 @@ ${tool.life.archived_at ? html`<p class="small">${c.badgeArchived}</p>` : ""}
   const body = html`<div class="stack dash stats">
 <div>
 <p class="crumb-dash"><a href="${dash}#tools">${c.crumbTools}</a> / ${tool.status === "published" ? html`<a href="${pathFor(o.lang, `/tools/${tool.slug}`)}">${tool.name}</a>` : tool.name} / ${c.crumb}</p>
-<div class="stats-head"><h1>${c.title(tool.name)}</h1><div class="acts-row"><a class="btn" href="${pathFor(o.lang, `${base}/stats`)}">${c.stats}</a>${tool.status === "published" ? html`<a class="btn" href="${pathFor(o.lang, `/tools/${tool.slug}`)}">${c.publicPage}</a>` : ""}</div></div>
+<div class="stats-head"><h1>${c.title(tool.name)}</h1><div class="acts-row"><a class="btn" href="${pathFor(o.lang, `${base}/stats`)}">${c.stats}</a>${tool.status === "published" ? html`<a class="btn" href="${pathFor(o.lang, `/tools/${tool.slug}`)}">${c.publicPage}</a>` : ""}<a class="btn" href="${pathFor(o.lang, "/makers/check")}?url=${encodeURIComponent(tool.card.url)}">${c.checkSite}</a></div></div>
 ${statusLine}
 </div>
 ${notice}
 ${archiveBox({ lang: o.lang, slug: tool.slug, url: tool.card.url, repo: tool.publish_method === "repo", notice: o.archive ?? null, failSince: tool.life.link_fail_since })}
+${fillGuide(o.lang, missing, F, tool.publish_method === "repo")}
 ${editBox}
 ${badgeBox}
 ${history}

@@ -116,6 +116,26 @@ export async function logActivity(
     .run();
 }
 
+/** 사이트(확인 파일·메타 태그·DNS)로 받은 「소유자 확인됨」은 그때의 대표 링크 호스트에만 맞다.
+ * 대표 링크의 호스트가 바뀌면 표시를 내린다(남의 사이트로 바꿔 확인 표시를 빌리지 못하게). 저장소로 확인한 것은 저장소가 기준이라 그대로 둔다 */
+export async function dropSiteVerifyIfMoved(db: D1Database, toolId: string, beforeUrl: unknown, afterUrl: unknown): Promise<boolean> {
+  const host = (u: unknown) => {
+    try {
+      return new URL(String(u)).hostname.toLowerCase().replace(/^www\./, "");
+    } catch {
+      return String(u);
+    }
+  };
+  if (host(beforeUrl) === host(afterUrl)) return false;
+  const res = await db
+    .prepare("UPDATE tools SET ownership = 'unverified', verify_method = NULL WHERE id = ? AND ownership = 'verified' AND verify_method IN ('well_known_file', 'dns')")
+    .bind(toolId)
+    .run();
+  if (!res.meta.changes) return false;
+  await logActivity(db, { actorType: "system", actorId: null, ownerId: null, action: "tool.verify_dropped", targetType: "tool", targetId: toolId, detail: { reason: "url_host_changed" } });
+  return true;
+}
+
 // ── 에이전트 ──────────────────────────────────────────
 
 export interface AgentRow {
@@ -291,6 +311,7 @@ export async function approveEdit(db: D1Database, owner: Owner, toolId: string, 
     .first<{ data: string; by_agent_id: string | null }>();
   if (!r) return false;
   const c = JSON.parse(r.data) as Record<string, unknown>;
+  const before = await db.prepare("SELECT url FROM tools WHERE id = ?").bind(toolId).first<{ url: string }>();
   const now = nowIso();
   const statements = [
     db
@@ -313,6 +334,7 @@ export async function approveEdit(db: D1Database, owner: Owner, toolId: string, 
     if (String(e).includes("UNIQUE")) return false; // 그사이 같은 링크가 다른 도구로 올라왔다
     throw e;
   }
+  if (before) await dropSiteVerifyIfMoved(db, toolId, before.url, c.url);
   await logActivity(db, { actorType: "owner", actorId: owner.id, ownerId: owner.id, action: "tool.approve_edit", targetType: "tool", targetId: toolId, detail: { rev } });
   return true;
 }

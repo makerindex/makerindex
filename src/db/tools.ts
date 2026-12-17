@@ -1,5 +1,6 @@
 import { type Caution, cautionsOf } from "../lib/cautions";
 import { type BeforeInstall, beforeInstallOf } from "../lib/checks";
+import { isIndexable } from "../lib/indexing";
 import { type Outside, type OutsideRow, outsideOf } from "../lib/outside";
 import { getChecks } from "./checks";
 import type { McpState } from "./mcp-connect";
@@ -243,6 +244,28 @@ export async function getPublishedTool(db: D1Database, slug: string): Promise<Pu
   if (!row) return null;
   const tool = toPublic(row);
   return { ...tool, before_install: beforeInstallOf(tool, await getChecks(db, tool.slug)) };
+}
+
+/** 검색 엔진에 내놓을 공개 카드(src/lib/indexing.ts). 사이트맵·IndexNow가 쓴다. 사실 표가 없으면 사실 없이 판단한다 */
+export async function indexableTools(db: D1Database, since?: string): Promise<{ slug: string; updated_at: string }[]> {
+  const where = since ? " AND (t.updated_at >= ?1 OR t.published_at >= ?1)" : "";
+  const sql = (withChecks: boolean) =>
+    `SELECT ${COLUMNS}${withChecks ? ", c.facts AS c_facts, c.checked_at AS c_checked_at, c.mcp_url AS c_mcp_url, c.mcp_first_at AS c_mcp_first_at, c.mcp_changed_at AS c_mcp_changed_at, c.mcp_seen_at AS c_mcp_seen_at" : ""}
+     FROM tools t${withChecks ? " LEFT JOIN tool_checks c ON c.tool_id = t.id" : ""} WHERE t.status = 'published'${where} ORDER BY t.updated_at DESC LIMIT 45000`;
+  type R = Row & { c_facts?: string | null; c_checked_at?: string | null; c_mcp_url?: string | null; c_mcp_first_at?: string | null; c_mcp_changed_at?: string | null; c_mcp_seen_at?: string | null };
+  let rows: R[];
+  try {
+    rows = (await (since ? db.prepare(sql(true)).bind(since) : db.prepare(sql(true))).all<R>()).results;
+  } catch {
+    rows = (await (since ? db.prepare(sql(false)).bind(since) : db.prepare(sql(false))).all<R>()).results;
+  }
+  return rows
+    .filter(({ c_facts, c_checked_at, c_mcp_url, c_mcp_first_at, c_mcp_changed_at, c_mcp_seen_at, ...r }) => {
+      const tool = toPublic(r as Row);
+      const checks = c_facts === undefined ? null : { facts: c_facts ?? null, checked_at: c_checked_at ?? null, mcp_url: c_mcp_url ?? null, mcp_first_at: c_mcp_first_at ?? null, mcp_changed_at: c_mcp_changed_at ?? null, mcp_seen_at: c_mcp_seen_at ?? null };
+      return isIndexable({ ...tool, before_install: beforeInstallOf(tool, checks) });
+    })
+    .map((r) => ({ slug: r.slug, updated_at: r.updated_at }));
 }
 
 export async function recentTools(db: D1Database, limit = 6, kind?: Kind): Promise<PublicTool[]> {

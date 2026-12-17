@@ -114,7 +114,7 @@ const TEXT = {
   descNote: "지금 쓰는 설명에서 더한 두 줄(원문 영어).",
   limH: "한계",
   lim: [
-    "숫자가 작아요: 질문마다 한 번씩만 돌렸고, claude.ai에서는 16개만 물었어요. 비율은 어림으로 봐 주세요.",
+    "숫자가 작아요: 질문마다 한 번씩만 돌렸고, claude.ai에서는 16개만 물었어요. 비율은 대략적인 값으로 봐 주세요.",
     "환경이 달라요: 실험 1·2와 실험 3은 앱·모델·함께 붙은 커넥터가 달랐어요.",
     "그때는 공개 도구가 적어서, 답이 쓸모 있었는지가 아니라 불렀는지만 셌어요.",
     "MakerIndex를 만드는 쪽이 잰 것이라 이해관계가 있어요. 그래서 질문과 결과를 아래에 모두 공개해요."
@@ -211,7 +211,7 @@ ${x.learn.map(([h, p]) => html`<h3>${h}</h3><p>${p}</p>`)}
 <p>${x.maker}</p>
 <a class="btn btn-pink" href="${pathFor(o.lang, "/makers")}">${x.makerBtn}</a>
 </section>
-<p class="small mut" style="margin-top:28px">${o.lang === "ko" ? "다음 연구" : "Next research"}: <a href="${pathFor(o.lang, "/research/ai-readability-2026-12")}">${o.lang === "ko" ? "AI 크롤러는 개인 개발자의 사이트에 들어간다. 다만 그게 무엇인지 알아보지 못한다" : "AI can reach small tools. It still can't tell what they are."}</a></p>
+<p class="small mut" style="margin-top:28px">${o.lang === "ko" ? "다음 연구" : "Next research"}: <a href="${pathFor(o.lang, "/research/ai-readability-2026-12")}">${o.lang === "ko" ? "AI 크롤러는 개인 개발자의 사이트에 들어간다. 다만 무슨 소프트웨어인지는 알아보지 못한다" : "AI can reach small tools. It still can't tell what they are."}</a></p>
 </article>`;
 
   return page({

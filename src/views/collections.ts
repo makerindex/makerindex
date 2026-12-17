@@ -13,7 +13,7 @@ import { toolHref } from "./parts";
 
 export const alternativesHref = (lang: Lang, key: string) => pathFor(lang, `/alternatives/${encodeURIComponent(key)}`);
 
-const C = {
+export const COLLECTION_TEXT = {
   en: {
     crumbTools: "Find tools",
     crumbAll: "Collections",
@@ -28,42 +28,42 @@ const C = {
       os: (os: string) => `On ${os}`,
     },
     cmpH: "Compare at a glance",
-    cols: ["Tool", "What it does", "Price", "Platforms", "Open source", "Owner verified", "Link check", "Updated"],
-    ansH: "Short answer",
-    answer: (d: string, title: string, n: number) => `As of ${d}, the collection “${title}” lists ${n === 1 ? "1 tool" : `${n} tools`} made by independent makers and small teams.`,
+    cols: ["Tool", "What it does", "Price", "Platforms", "Open source", "Owner verified", "Link check", "Card updated"],
+    ansH: "Summary",
+    answer: (d: string, title: string, n: number) => `As of ${d}, the collection “${title}” lists ${n === 1 ? "1 tool" : `${n} tools`}.`,
     yes: "Yes",
     no: "No",
-    cmpNote: "Descriptions are copied from the cards written by the makers (or their AI), in English.",
+    cmpNote: (imported: boolean) => `Descriptions are copied from each card as written, in English.${imported ? " Cards imported from public lists are AI summaries." : ""}`,
     allH: "One by one",
     whoFor: "Who it's for:",
     imported: "Card imported from a public list",
     details: "Details",
     howH: "How this collection is made",
     how: [
-      ["What gets in:", "public tools whose card is tagged with this topic. Archived tools are left out. A collection appears by itself when 3 or more tools share a topic; the one-line intro above is written by AI and checked automatically."],
+      ["What gets in:", "public tools whose card is tagged with this topic. Archived tools are left out. A collection is created automatically when 3 or more tools share a topic; the one-line intro above is written by AI and checked automatically."],
       ["Order:", "owner-verified tools first, then the most recently updated. We give no scores or ratings."],
-      ["What we check:", "each main link is opened every week, owners prove they own the tool with a DNS record, a file on the site or their GitHub repository, and card text is checked automatically when it is sent."],
+      ["What we check:", "each main link is opened every week, owners prove they own the tool with a DNS record, a file on the site or their GitHub repository, and card text is checked automatically when the card is submitted."],
       ["Money:", "paying cannot get a tool in or move it up."],
     ] as [string, string][],
     rankLink: "How results are ordered",
     makerH: "Made a tool like these?",
-    makerP: "Tell your AI “Publish my tool to MakerIndex” and it joins this collection too. It's free.",
+    makerP: "Tell your AI “Publish my tool to MakerIndex,” and your tool joins this collection too. It's free.",
     makerBtn: "How to publish",
     relH: "Similar collections and alternatives",
     altChip: (name: string) => `Alternatives to ${name}`,
     allLink: "All collections",
     indexTitle: "Collections by topic",
-    indexLead: "Tools grouped by what you want to do. A collection appears by itself when 3 or more public tools share a topic, and it is refreshed every day.",
-    cardMeta: (n: number, v: number, d: string) => `${n} tools · ${v} owner verified · ${d}`,
+    indexLead: "Tools grouped by what you want to do. A collection is created automatically when 3 or more public tools share a topic, and it is refreshed every day.",
+    cardMeta: (n: number, v: number, d: string) => [`${n} tools`, v ? `${v} owner verified` : "", d ? `updated ${d}` : ""].filter(Boolean).join(" · "),
     none: "No collections yet. They appear as tools are published.",
     notFound: "Looking for something else? Describe what you want to do in Find tools.",
     groups: { computer: "Computer and tasks", dev: "Development", ai: "AI", web: "Web and sites", media: "Media and design", productivity: "Productivity", other: "Other" } as Record<Group, string>,
   },
   ko: {
-    crumbTools: "도구 찾기",
+    crumbTools: "소프트웨어 찾기",
     crumbAll: "모음",
-    h1: (title: string, n: number) => `${title} ${n}개`,
-    asOf: (d: string) => `${d} 기준 · 매일 업데이트 · 돈 받고 넣거나 순서를 바꾼 도구는 없어요`,
+    h1: (title: string, n: number) => `${title}: 소프트웨어 ${n}개`,
+    asOf: (d: string) => `${d} 기준 · 매일 업데이트 · 돈을 받고 넣거나 순서를 바꾸지 않아요`,
     picksH: "상황별로 고르기",
     picksNote: "카드에 적힌 사실(가격·OS·오픈소스·소유자 확인·갱신일)로만 나눠요. 누가 더 좋다는 평가는 하지 않아요.",
     pick: {
@@ -73,41 +73,41 @@ const C = {
       os: (os: string) => `${os}에서`,
     },
     cmpH: "한눈에 비교",
-    cols: ["도구", "하는 일", "가격", "OS", "오픈소스", "소유자 확인", "링크 확인", "갱신"],
-    ansH: "짧은 답",
-    answer: (d: string, title: string, n: number) => `${d} 기준, 개인과 작은 팀이 만든 도구를 모은 「${title}」 모음에는 도구가 ${n}개 있어요.`,
+    cols: ["소프트웨어", "하는 일", "가격", "OS", "오픈소스", "소유자 확인", "링크 확인", "카드 갱신"],
+    ansH: "요약",
+    answer: (d: string, title: string, n: number) => `${d} 기준, 「${title}」 모음에는 소프트웨어가 ${n}개 있어요.`,
     yes: "예",
     no: "아니요",
-    cmpNote: "표의 설명은 만든 사람(또는 그 사람의 AI)이 쓴 카드를 그대로 옮겼어요. 영어 원문이에요.",
+    cmpNote: (imported: boolean) => `표의 설명은 카드에 적힌 글을 그대로 옮긴 영어 원문이에요.${imported ? " 공개 목록에서 가져온 카드는 AI가 요약한 글이에요." : ""}`,
     allH: "하나씩 보기",
     whoFor: "이런 분께:",
     imported: "공개 목록에서 가져온 카드",
     details: "자세히",
     howH: "이 모음은 이렇게 만들어져요",
     how: [
-      ["넣는 기준:", "카드 태그가 이 주제인 공개 도구. 보관된 도구는 빼요. 같은 주제가 3개 이상이면 모음이 자동으로 생기고, 위 소개 한 줄은 AI가 쓰고 자동 검수를 거쳐요."],
-      ["순서:", "소유자 확인된 도구 먼저, 그다음 최근에 갱신된 순서. 우리가 매기는 점수나 평가는 없어요."],
-      ["확인하는 것:", "대표 링크는 주마다 열어 보고, 소유자 확인은 DNS 기록·사이트의 확인 파일·GitHub 저장소로, 카드 글은 올라올 때 자동 검수해요."],
+      ["넣는 기준:", "카드의 태그가 이 주제인 소프트웨어를 모아요. 보관된 것은 빼고, 같은 주제의 소프트웨어가 3개 이상이면 모음이 자동으로 생겨요."],
+      ["순서:", "소유자 확인된 소프트웨어가 먼저, 그다음은 최근에 업데이트된 순서예요. 저희가 점수를 매기거나 평가하지는 않아요."],
+      ["확인하는 것:", "대표 링크는 주마다 열어 보고, 소유자 확인은 DNS 기록·사이트의 확인 파일·GitHub 저장소로, 카드 글은 올라올 때 자동 검사해요."],
       ["돈:", "돈을 내도 들어가거나 위로 갈 수 없어요."],
     ] as [string, string][],
     rankLink: "순서 정하는 법",
-    makerH: "이런 도구를 만들었나요?",
+    makerH: "이런 서비스를 만들었나요?",
     makerP: "내 AI에게 「MakerIndex에 올려 줘」라고 하면 이 모음에도 들어가요. 무료예요.",
     makerBtn: "올리는 법 보기",
-    relH: "비슷한 모음 · 대신 쓸 도구",
+    relH: "비슷한 모음 · 대체 소프트웨어",
     altChip: (name: string) => `${name} 대신`,
     allLink: "모음 전체 보기",
     indexTitle: "주제별 모음",
-    indexLead: "하려는 일로 묶은 도구 모음이에요. 같은 주제의 공개 도구가 3개 이상이면 자동으로 생기고, 매일 새로 고쳐요.",
-    cardMeta: (n: number, v: number, d: string) => `${n}개 · 소유자 확인 ${v} · ${d}`,
-    none: "아직 모음이 없어요. 도구가 쌓이면 자동으로 생겨요.",
-    notFound: "찾는 주제가 없나요? 도구 찾기에서 하려는 일을 적어 보세요.",
-    groups: { computer: "컴퓨터·작업 관리", dev: "개발", ai: "AI", web: "웹·사이트 운영", media: "미디어·디자인", productivity: "일 정리", other: "그 밖의 것" } as Record<Group, string>,
+    indexLead: "하고 싶은 일별로 소프트웨어를 모았어요. 같은 주제의 소프트웨어가 3개 이상이면 모음이 자동으로 생기고, 매일 업데이트돼요.",
+    cardMeta: (n: number, v: number, d: string) => [`${n}개`, v ? `소유자 확인 ${v}개` : "", d ? `${d} 갱신` : ""].filter(Boolean).join(" · "),
+    none: "아직 모음이 없어요. 소프트웨어가 쌓이면 자동으로 생겨요.",
+    notFound: "찾는 주제가 없나요? 소프트웨어 찾기에서 하려는 일을 적어 보세요.",
+    groups: { computer: "컴퓨터·작업 관리", dev: "개발", ai: "AI", web: "웹·사이트 운영", media: "미디어·디자인", productivity: "업무·일상 정리", other: "기타" } as Record<Group, string>,
   },
 };
 
-const titleOf = (lang: Lang, c: CollectionSummary) => (lang === "ko" ? c.title_ko : c.title_en);
-const introOf = (lang: Lang, c: CollectionSummary) => (lang === "ko" ? c.intro_ko : c.intro_en);
+export const titleOf = (lang: Lang, c: CollectionSummary) => (lang === "ko" ? c.title_ko : c.title_en);
+export const introOf = (lang: Lang, c: CollectionSummary) => (lang === "ko" ? c.intro_ko : c.intro_en);
 export const collectionHref = (lang: Lang, tag: string) => pathFor(lang, `/collections/${encodeURIComponent(tag)}`);
 
 const PICK_OS: Platform[] = ["macos", "linux", "windows", "web", "android", "ios"];
@@ -141,9 +141,10 @@ export function collectionPage(o: {
   verified?: Record<string, string>;
   changes?: ToolChange[];
   alternatives?: AltSummary[];
+  loggedIn?: boolean;
 }) {
   const m = t(o.lang);
-  const c = C[o.lang];
+  const c = COLLECTION_TEXT[o.lang];
   const k = o.coll;
   const title = titleOf(o.lang, k);
   const h1 = c.h1(title, k.count);
@@ -187,7 +188,7 @@ ${picks.length
     (x) => html`<tr><th scope="row"><a href="${toolHref(o.lang, x.slug)}">${x.name}</a></th><td lang="en">${x.tagline}</td><td>${x.pricing !== "unknown" ? m.pricing[x.pricing] : "–"}</td><td>${os(x)}</td>
 <td>${x.open_source ? (x.license ? `${c.yes} (${x.license})` : c.yes) : c.no}</td><td>${x.ownership === "verified" ? c.yes : c.no}</td><td class="nowrap">${linkCell(o.lang, x)}</td><td class="nowrap">${formatDate(o.lang, x.updated_at)}</td></tr>`,
   )}</tbody></table></div>
-<p class="tiny mut" style="margin:0">${c.cmpNote}</p>
+<p class="tiny mut" style="margin:0">${c.cmpNote(k.tools.some((x) => x.source.startsWith("import")))}</p>
 </section>
 
 ${faqSection(o.lang, faqs)}
@@ -236,6 +237,7 @@ ${changesSection(o.lang, o.changes ?? [])}
   };
   return page({
     lang: o.lang,
+    loggedIn: Boolean(o.loggedIn),
     path: `/collections/${k.tag}`,
     baseUrl: o.baseUrl,
     title: `${h1} · MakerIndex`,
@@ -248,7 +250,7 @@ ${changesSection(o.lang, o.changes ?? [])}
 }
 
 export function collectionsIndexPage(o: { lang: Lang; baseUrl: string; list: CollectionSummary[] }) {
-  const c = C[o.lang];
+  const c = COLLECTION_TEXT[o.lang];
   const headExtra = html`<div class="wrap coll-head">
 <div class="crumb"><a href="${pathFor(o.lang, "/tools")}">${c.crumbTools}</a> / ${c.crumbAll}</div>
 <h1>${c.indexTitle}</h1>
@@ -274,6 +276,6 @@ ${groups.length
 /** 도구 페이지 아래: 「이 도구가 들어간 모음」 */
 export function toolCollectionsBox(lang: Lang, list: CollectionSummary[]) {
   if (!list.length) return "";
-  return html`<section class="card" aria-labelledby="h-incoll"><h2 id="h-incoll">${lang === "ko" ? "이 도구가 들어간 모음" : "Collections with this tool"}</h2>
+  return html`<section class="card" aria-labelledby="h-incoll"><h2 id="h-incoll">${lang === "ko" ? "이 소프트웨어가 들어간 모음" : "Collections with this tool"}</h2>
 <div class="chips">${list.map((r) => html`<a class="chip" href="${collectionHref(lang, r.tag)}">${titleOf(lang, r)} ${r.count}</a>`)}</div></section>`;
 }

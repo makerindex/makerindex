@@ -11,13 +11,14 @@ import { KINDS, PRICINGS } from "../db/tools";
 import { type Lang, formatDate, pathFor, t } from "../i18n";
 import { page } from "./layout";
 import { FIELD_EN, FIELD_KO } from "./dashboard";
+import { draftGuide, nextSteps } from "./guide";
 
 export type SubmitView =
   | { kind: "login"; repo?: string }
   | { kind: "start"; repo?: string }
   | { kind: "stop"; repo: string; code: StopCode; slug?: string }
   | { kind: "draft"; facts: RepoFacts; draft: Draft; error?: { code: string; fields?: CardError[]; slug?: string } }
-  | { kind: "done"; slug: string; state: "published" | "held_for_review"; verified?: boolean };
+  | { kind: "done"; slug: string; state: "published" | "held_for_review"; verified?: boolean; url?: string };
 
 const C = {
   en: {
@@ -32,9 +33,9 @@ const C = {
     checkBtn: "Check",
     willH: "What happens",
     will: [
-      ["Is it already listed?", "If so, we don’t make a new card. You can claim that card instead (“This is mine”)."],
-      ["A repository on your personal GitHub account", "We compare the account you logged in with and the repository owner, then it shows as “Owner verified” right away."],
-      ["A site, or a repository of an organization or another account", "It is published as “Posted directly · owner not verified yet”. Right after, one line (a meta tag, a repository file or DNS) makes it “Owner verified”."],
+      ["Is it already listed?", "If so, we don’t make a new card. You can claim that card instead (“This is my tool”)."],
+      ["A repository on your personal GitHub account", "We compare the account you logged in with and the repository owner, then it shows as “Repository verified” right away."],
+      ["A site, or a repository of an organization or another account", "It is published as “Posted directly · owner not verified yet”. Right after, one line makes it verified: a meta tag or DNS line gives “Owner verified”, a repository file gives “Repository verified”."],
       ["Does it open?", "We open the address once to write the draft. Repositories must be public, in use (not archived) and not forks."],
     ] as [string, string][],
     passH: "Checks passed",
@@ -99,12 +100,12 @@ const C = {
       too_many_checks: ["Too many checks today", `You can press Check ${CHECKS_PER_DAY} times a day. Try again tomorrow (UTC).`],
       no_github: ["This account is not a GitHub login", "Log in with GitHub to publish."],
     } as Record<StopCode, [string, string]>,
-    claimBtn: "This is mine",
+    claimBtn: "This is my tool",
     seeCard: "See the card",
     manageBtn: "Open its management page",
     doneH: { published: "Published", held_for_review: "Waiting for review" },
     doneP: {
-      published: "Your tool is live with “Owner verified”. AI search can find it from now on.",
+      published: "Your tool is live with “Owner verified”. It now shows up in MakerIndex search and to AIs connected to MakerIndex.",
       held_for_review: "Automatic review asked a person to look at it. A person at MakerIndex looks within 24 hours; you see the result in your dashboard.",
     },
     verifyLater: "Owner verification is one line; you can do it now while you wait.",
@@ -114,21 +115,21 @@ const C = {
     another: "Publish another",
   },
   ko: {
-    title: "주소 한 줄로 도구 올리기",
-    lede: "사이트 주소나 GitHub 저장소 주소를 넣으면 AI가 카드 초안을 써요. 고쳐서 공개하면 끝. 내 개인 저장소면 그 자리에서 「소유자 확인됨」, 아니면 공개한 뒤 홈페이지나 저장소에 한 줄을 넣어 확인해요.",
+    title: "주소 한 줄로 내 서비스 올리기",
+    lede: "사이트 주소나 GitHub 저장소 주소를 넣으면 AI가 카드 초안을 써요. 고쳐서 공개하면 끝이에요. 내 개인 저장소라면 「저장소 확인됨」이 바로 붙고, 아니면 공개한 뒤 홈페이지나 저장소에 한 줄을 넣어 확인해요.",
     loginH: "먼저 GitHub로 로그인해 주세요",
-    loginP: "로그인은 누가 올렸는지 알고 스팸을 막으려는 거예요. 공개 프로필과 이메일만 읽고, 저장소에 손대는 권한은 받지 않아요.",
+    loginP: "로그인은 누가 올렸는지 알고 스팸을 막으려는 거예요. 공개 프로필과 이메일만 읽고, 저장소 접근 권한은 요청하지 않아요.",
     loginBtn: "GitHub로 로그인",
     who: (login: string) => `GitHub @${login} 로그인됨`,
-    repoLabel: "내 도구 주소",
+    repoLabel: "내 서비스 주소",
     repoHint: `홈페이지 주소나 GitHub 저장소 주소. 하루에 ${SUBMIT_PER_DAY}개까지 올릴 수 있어요.`,
     checkBtn: "확인하기",
     willH: "이렇게 돼요",
     will: [
-      ["이미 목록에 있나요", "있으면 새로 만들지 않고 그 카드를 넘겨받게 이어 드려요(「내 도구예요」)."],
-      ["내 개인 GitHub 계정의 저장소면", "로그인한 계정과 저장소 소유자가 같은지 보고, 공개하면 바로 「소유자 확인됨」이에요."],
-      ["사이트 주소, 단체·다른 계정의 저장소면", "「직접 올림 · 소유자 확인 전」으로 공개돼요. 바로 다음 화면에서 한 줄(메타 태그·저장소 파일·DNS)로 「소유자 확인됨」을 받아요."],
-      ["열리나요", "초안을 쓰려고 주소를 한 번 열어요. 저장소는 공개 · 보관 안 됨 · 포크 아님이어야 해요."],
+      ["이미 목록에 있나요", "있으면 새로 만들지 않고, 그 카드를 넘겨받도록 안내해 드려요(「내 서비스예요」)."],
+      ["내 개인 GitHub 계정의 저장소면", "로그인한 계정과 저장소 소유자가 같은지 보고, 공개하면 바로 「저장소 확인됨」이에요."],
+      ["사이트 주소, 단체·다른 계정의 저장소면", "「직접 올림 · 소유자 확인 전」으로 공개돼요. 바로 다음 화면에서 한 줄로 확인해요. 메타 태그나 DNS면 「소유자 확인됨」, 저장소 파일이면 「저장소 확인됨」이에요."],
+      ["열리나요", "초안을 쓰려고 주소를 한 번 열어요. 저장소는 공개 상태여야 하고, 보관된 저장소나 포크는 안 돼요."],
     ] as [string, string][],
     passH: "확인 통과",
     pass: {
@@ -155,7 +156,7 @@ const C = {
     draftH: "카드 초안",
     draftPill: "✓ 공개하면 소유자 확인됨",
     draftPillLater: "공개하면 「직접 올림 · 소유자 확인 전」",
-    laterBar: "이 주소는 아직 내 것인지 확인하지 않았어요. 공개하면 「직접 올림」으로 나오고, 바로 다음 화면에서 확인 한 줄로 「소유자 확인됨」을 받을 수 있어요. 남이 만든 도구는 올리지 마세요. 만든 사람이 신고하면 내려가요.",
+    laterBar: "이 주소는 아직 내 것인지 확인하지 않았어요. 공개하면 「직접 올림」으로 나오고, 바로 다음 화면에서 확인 한 줄로 「소유자 확인됨」을 받을 수 있어요. 남이 만든 것은 올리지 마세요. 만든 사람이 신고하면 내려가요.",
     draftNoAi: "AI가 초안을 쓰지 못했어요. 칸을 직접 채워 주세요.",
     hint: {
       name: "",
@@ -163,18 +164,18 @@ const C = {
       what_it_does: "AI 초안 · 고칠 수 있어요",
       what_it_does_plain: "영어로, 쉬운 문장 2~4개",
       who_for: "「People who」나 「Teams that」로 시작",
-      url: "저장소, 또는 저장소에 적힌 누리집",
+      url: "저장소, 또는 저장소에 적힌 홈페이지",
       url_site: "넣은 주소",
     } as Record<string, string>,
     choose: "고르세요",
-    reviewNote: "공개 전에 다른 도구와 똑같은 판정기가 한 번 더 봐요(지시문 섞기·과장 문구·거의 같은 카드).",
+    reviewNote: "공개 전에 다른 서비스와 똑같이 자동 검사를 거쳐요(AI를 겨냥한 지시문, 과장된 문구, 거의 같은 카드).",
     publish: "공개하기",
     redraft: "초안 다시 쓰기",
     errors: {
       invalid_card: "아래 표시된 칸을 고친 뒤 다시 공개해 주세요.",
-      review_rejected: "자동 판정기가 이 카드를 받지 않았어요. 소프트웨어를 있는 그대로 설명하도록 글을 고쳐 주세요.",
-      similar_tool: "이름이나 한 줄 설명이 같은 도구가 이미 있어요.",
-      quota_exceeded: `오늘 ${SUBMIT_PER_DAY}개를 올렸어요. 내일(UTC) 다시 해 주세요.`,
+      review_rejected: "자동 검사를 통과하지 못했어요. 서비스를 있는 그대로 설명하도록 글을 고쳐 주세요.",
+      similar_tool: "이름이나 한 줄 설명이 같은 서비스가 이미 있어요.",
+      quota_exceeded: `오늘 올릴 수 있는 ${SUBMIT_PER_DAY}개를 모두 올렸어요. 내일(UTC) 다시 해 주세요.`,
       duplicate_link: "방금 다른 사람이 같은 링크를 올렸어요.",
     } as Record<string, string>,
     open: "열기",
@@ -185,20 +186,20 @@ const C = {
       archived: ["보관된 저장소예요", "지금 쓰이는 저장소만 올릴 수 있어요."],
       fork: ["포크한 저장소예요", "원본 저장소로 올려 주세요."],
       no_readme: ["README가 없어요", "AI가 README로 카드 초안을 써요. README를 넣고 다시 확인하거나, 사이트 주소로 올려 주세요."],
-      listed: ["이미 목록에 있는 도구예요", "공개 목록에서 가져왔거나 먼저 올라온 카드예요. 새로 만들지 않고 이 카드를 넘겨받아 직접 고칠 수 있어요."],
-      listed_mine: ["이미 내 도구로 올라와 있어요", "관리 화면에서 고쳐 주세요."],
+      listed: ["이미 목록에 있는 서비스예요", "공개 목록에서 가져왔거나 먼저 올라온 카드예요. 새로 만들지 않고 이 카드를 넘겨받아 직접 고칠 수 있어요."],
+      listed_mine: ["이미 내 서비스로 올라와 있어요", "관리 화면에서 고쳐 주세요."],
       github_unavailable: ["GitHub가 답하지 않았어요", "몇 분 뒤 다시 해 주세요."],
       site_unreachable: ["사이트가 열리지 않았어요", "주소를 확인하고 몇 분 뒤 다시 해 주세요. 로그인해야 보이는 주소라면 공개된 첫 페이지 주소를 넣어 주세요."],
       too_many_checks: ["오늘 확인을 너무 많이 했어요", `확인하기는 하루 ${CHECKS_PER_DAY}번까지예요. 내일(UTC) 다시 해 주세요.`],
-      no_github: ["GitHub 로그인 계정이 아니에요", "올리려면 GitHub로 로그인해 주세요."],
+      no_github: ["GitHub로 로그인하지 않았어요", "올리려면 GitHub로 로그인해 주세요."],
     } as Record<StopCode, [string, string]>,
-    claimBtn: "내 도구예요",
+    claimBtn: "내 서비스예요",
     seeCard: "카드 보기",
     manageBtn: "관리 화면 열기",
     doneH: { published: "공개했어요", held_for_review: "검토를 기다려요" },
     doneP: {
-      published: "「소유자 확인됨」으로 공개됐어요. 이제 AI 검색에서 찾을 수 있어요.",
-      held_for_review: "자동 판정기가 사람 확인을 요청했어요. 24시간 안에 MakerIndex 사람이 보고, 결과는 대시보드에서 볼 수 있어요.",
+      published: "「소유자 확인됨」으로 공개됐어요. 이제 MakerIndex 검색과 MakerIndex를 연결한 AI에서 검색돼요.",
+      held_for_review: "자동 검사만으로 판단하기 어려웠어요. 담당자가 24시간 안에 확인하고, 결과는 대시보드에서 볼 수 있어요.",
     },
     verifyLater: "소유자 확인은 한 줄이면 돼요. 기다리는 동안 미리 해 둘 수 있어요.",
     verifyBtn: "소유자 확인하기",
@@ -281,6 +282,7 @@ ${checks}
 <section class="card"><h2>${c.draftH} ${later ? html`<span class="tag">${c.draftPillLater}</span>` : html`<span class="tag tag-ok">${c.draftPill}</span>`}</h2>
 ${later ? html`<p class="infobar">${c.laterBar}</p>` : ""}
 ${d.byAi ? "" : html`<p class="mut">${c.draftNoAi}</p>`}
+${draftGuide(o.lang)}
 ${err}
 <form method="post" action="/submit/publish" class="form">${hl}
 <input type="hidden" name="repo" value="${f.address}"><input type="hidden" name="tags" value="${d.tags.join(", ")}"><input type="hidden" name="by_ai" value="${d.byAi ? "1" : ""}">
@@ -301,7 +303,8 @@ ${err}
   } else {
     const verifyLink = v.verified === false ? html`<p>${c.verifyLater}</p>` : "";
     main = html`<section class="card ${v.state === "published" ? "ok-card" : "note-card"}" role="status"><h2>${c.doneH[v.state]}</h2><p>${c.doneP[v.state]}</p>${verifyLink}
-<div class="acts-row">${v.verified === false ? html`<a class="btn btn-navy" href="${pathFor(o.lang, `/dashboard/tools/${v.slug}/verify`)}">${c.verifyBtn}</a>` : ""}${v.state === "published" ? html`<a class="btn btn-navy" href="${pathFor(o.lang, `/tools/${v.slug}`)}">${c.toPage}</a>` : ""}<a class="btn" href="${pathFor(o.lang, "/dashboard")}">${c.toDash}</a><a class="btn" href="${submitPath}">${c.another}</a></div></section>`;
+<div class="acts-row">${v.verified === false ? html`<a class="btn btn-navy" href="${pathFor(o.lang, `/dashboard/tools/${v.slug}/verify`)}">${c.verifyBtn}</a>` : ""}${v.state === "published" ? html`<a class="btn btn-navy" href="${pathFor(o.lang, `/tools/${v.slug}`)}">${c.toPage}</a>` : ""}<a class="btn" href="${pathFor(o.lang, "/dashboard")}">${c.toDash}</a><a class="btn" href="${submitPath}">${c.another}</a></div></section>
+${v.state === "published" && v.verified !== false ? nextSteps(o.lang, v.slug, { published: true, repo: true, ...(v.url ? { url: v.url } : {}) }) : ""}`;
   }
 
   const body = html`<div class="stack dash narrow">
@@ -315,6 +318,7 @@ ${main}
 
   return page({
     lang: o.lang,
+    loggedIn: Boolean(o.owner),
     path: "/submit",
     baseUrl: o.baseUrl,
     title: `${c.title} · MakerIndex`,

@@ -4,7 +4,8 @@ import { decideHeld, resolveReport, suspendOwner, unsuspendOwner, adminOverview 
 import { ownerHide, ownerSaveCard, ownerToolBySlug, ownerUnhide, revertTo, toolRevisions } from "../src/db/manage";
 import { createSession, pendingTools, type Owner } from "../src/db/owners";
 import { addRevision } from "../src/db/publish";
-import { cleanNote, createReport } from "../src/db/reports";
+import { cleanNote, createReport, ipBucket } from "../src/db/reports";
+import { utcDay } from "../src/lib/time";
 import { hasMetaToken, runVerification, siteHost, verificationToken } from "../src/db/verify";
 import { checkCard } from "../src/lib/card";
 import type { ReviewResult } from "../src/lib/review";
@@ -251,6 +252,24 @@ describe("신고·내림 요청", () => {
     expect(told?.detail).not.toContain("example.com");
   });
 
+  it("바로 숨기기는 사이트 전체에서 하루 20건까지. 넘으면 접수만 하고 대표가 본다", async () => {
+    await ctx.env.DB.prepare("INSERT INTO repo_quota (key, day, count) VALUES ('autohide:all', ?, 20) ON CONFLICT (key, day) DO UPDATE SET count = 20").bind(utcDay()).run();
+    const t = await newTool({ owner: null, source: "import_github", method: "import" });
+    const r = await createReport(ctx.env.DB, { slug: t.slug, kind: "takedown", note: "", email: "maker@example.com" }, "cap-key");
+    expect(r).toMatchObject({ ok: true, autoHidden: false });
+    expect((await toolRow(t.id))?.status).toBe("published");
+    await ctx.env.DB.prepare("DELETE FROM repo_quota WHERE key = 'autohide:all'").run();
+  });
+
+  it("IPv6는 앞 64비트로 묶어 센다(주소를 바꿔 가며 한도를 넘지 못하게)", () => {
+    expect(ipBucket("203.0.113.9")).toBe("203.0.113.9");
+    expect(ipBucket("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(ipBucket("2001:0db8:0001:0002::1")).toBe("2001:db8:1:2::/64");
+    expect(ipBucket("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ipBucket("::1")).toBe("0:0:0:0::/64");
+    expect(ipBucket(undefined)).toBe("unknown");
+  });
+
   it("글 정리·같은 곳에서 하루 5건까지", async () => {
     expect(cleanNote("a‮b\u0000c\r\nd")).toBe("abc\nd");
     const t = await newTool({ owner: null });
@@ -266,6 +285,9 @@ describe("신고·내림 요청", () => {
     expect(await res.json()).toMatchObject({ status: "open", auto_hidden: false });
     expect((await send({ tool: t.slug, kind: "bad" })).status).toBe(400);
     expect((await send({ tool: "no-such-tool", kind: "spam" })).status).toBe(404);
+    // 다른 사이트가 사전 확인 없이 보낼 수 있는 형식(text/plain에 글자만 덧붙인 것)은 받지 않는다
+    const sneaky = await ctx.fetchApp("/api/v1/reports", { method: "POST", headers: { "content-type": "text/plain; x=application/json", "cf-connecting-ip": "203.0.113.9" }, body: JSON.stringify({ tool: t.slug, kind: "spam" }) });
+    expect(sneaky.status).toBe(415);
   });
 });
 
@@ -360,6 +382,19 @@ describe("주인의 도구 관리", () => {
     // 남의 도구는 못 고친다
     const other = await newOwner();
     expect(await ownerSaveCard(ctx.env.DB, other, t.slug, form, allow)).toMatchObject({ ok: false, code: "not_found" });
+  });
+
+  it("사이트로 확인한 카드의 대표 링크를 다른 사이트로 바꾸면 「소유자 확인됨」이 내려간다(같은 사이트 안의 주소는 그대로)", async () => {
+    const owner = await newOwner();
+    const t = await newTool({ owner, ownership: "verified" });
+    await ctx.env.DB.prepare("UPDATE tools SET verify_method = 'dns' WHERE id = ?").bind(t.id).run();
+    const form = { ...t.card, platforms: "", languages: "", tags: "", open_source: "" } as Record<string, unknown>;
+    expect(await ownerSaveCard(ctx.env.DB, owner, t.slug, { ...form, url: `https://www.${t.host}/pricing` }, allow)).toEqual({ ok: true, state: "saved" });
+    expect(await toolRow(t.id)).toMatchObject({ ownership: "verified", verify_method: "dns" });
+    expect(await ownerSaveCard(ctx.env.DB, owner, t.slug, { ...form, url: `https://other-${t.host}/` }, allow)).toEqual({ ok: true, state: "saved" });
+    expect(await toolRow(t.id)).toMatchObject({ ownership: "unverified", verify_method: null, owner_id: owner.id });
+    const log = await ctx.env.DB.prepare("SELECT detail FROM activity_log WHERE target_id = ? AND action = 'tool.verify_dropped'").bind(t.id).first<{ detail: string }>();
+    expect(log?.detail).toContain("url_host_changed");
   });
 
   it("보류된 직접 고침은 대표 대기, 저장소 도구는 저장소에서 고친다", async () => {

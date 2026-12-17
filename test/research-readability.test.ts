@@ -43,7 +43,7 @@ describe("페이지", () => {
     expect(en).toContain("AI can reach small tools. It still can&#39;t tell what they are.");
     expect(en).toContain("<strong>43 of the 86 sites (50%)</strong>");
     expect(en).toContain('<td>Software described in JSON-LD</td><td class="n">43</td><td class="n">43</td><td class="n">0</td>');
-    expect(en).toContain('<td>The page is in the sitemap</td><td class="n">45</td><td class="n">15</td><td class="n">26</td>');
+    expect(en).toContain('<td>The tool page is in the sitemap</td><td class="n">45</td><td class="n">15</td><td class="n">26</td>');
     expect(en).toContain('href="/research/ai-readability-2026-12/data.json"');
     expect(en).toContain('href="/makers/check"');
     expect(en).toContain('"@type":"Dataset"');

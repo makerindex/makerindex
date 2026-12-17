@@ -59,7 +59,7 @@ describe("도구 페이지 첫 문단", () => {
   it("주인 확인된 도구: 질문 제목, 카드 사실 문장, 대신할 제품, FAQPage JSON-LD", async () => {
     const slug = await tool({ alt: ["Cronitor"] });
     const ko = await (await ctx.fetchApp(`/ko/tools/${slug}`)).text();
-    expect(ko).toContain("어떤 도구인가요?");
+    expect(ko).toContain("어떤 소프트웨어인가요?");
     expect(ko).toContain("Windows·macOS에서 쓰는 앱이에요.");
     expect(ko).toContain("무료로 시작할 수 있고 일부 기능은 유료예요.");
     expect(ko).toContain("소유자 확인(DNS 기록)을 마쳤어요.");
@@ -92,9 +92,15 @@ describe("주인 확인 배지", () => {
     expect(badgeSvg("verified")).toContain("Owner verified on");
     expect(badgeSvg("verified", "card", "dark")).toContain("#0b111c");
     expect(badgeSvg("verified", "flat")).toContain("owner verified");
+    expect(badgeSvg("verified", "flat")).toContain("™");
+    expect(badgeSvg("listed", "flat")).toContain("™");
     expect(badgeSvg("listed")).toContain("Listed on");
     expect(badgeSvg("listed")).not.toContain("#56e6c0");
     expect(badgeSvg("none")).toContain('width="1"');
+    // GitHub 저장소로 확인한 카드는 저장소만 증명하므로 「Repo verified」(12/16 대표 결정)
+    expect(badgeSvg("verified", "card", "light", "repo")).toContain("Repo verified on");
+    expect(badgeSvg("verified", "card", "light", "repo")).not.toContain("Owner verified");
+    expect(badgeSvg("verified", "flat", "dark", "repo")).toContain("repo verified");
   });
 
   it("주소: 지금 상태로 그리고, 쿠키 없이 SVG로 보낸다", async () => {
@@ -136,7 +142,7 @@ describe("주인 확인 배지", () => {
 
     const unverified = await tool({ ownership: "unverified" });
     const m2 = await (await ctx.fetchApp(`/ko/dashboard/tools/${unverified}`, { headers: { cookie: `mi_session=${token}` } })).text();
-    expect(m2).toContain("배지는 소유자 확인을 마친 도구만 달 수 있어요.");
+    expect(m2).toContain("소유자 확인을 마치면 배지가 바로 생겨요.");
     expect(m2).not.toContain("data-copy-from");
   });
 });

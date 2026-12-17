@@ -164,13 +164,13 @@ describe("효과 화면", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.text();
-    expect(body).toContain("StatsToolOne 홍보 효과");
+    expect(body).toContain("StatsToolOne 통계");
     expect(body).toContain("처음 몇 달은 0이 흔해요.");
     expect(body).toMatch(/aria-current="page">지난 30일</);
-    expect(body).toContain("AI 도구 검색에 나온 횟수");
+    expect(body).toContain("AI 검색에 나온 횟수");
     expect(body).toContain("이전 30일 7번");
     expect(body).toContain("사이트로 넘어간 횟수");
-    expect(body).toContain("하루마다 검색에 나온 횟수");
+    expect(body).toContain("날짜별 검색에 나온 횟수");
     expect((body.match(/data-tip="/g) ?? []).length).toBe(30);
     expect(body).toContain("지금은 무료 · 나중에 유료가 될 수 있어요");
     expect(body).toContain("alert me when my pc freezes");
@@ -180,7 +180,7 @@ describe("효과 화면", () => {
     expect(body).toContain("GET /api/v1/tools/stats-tool-one/stats");
     expect(body).not.toContain("아직은 모두 0이에요");
     // 주인 메뉴에서 「내 도구」가 지금 화면
-    expect(body).toMatch(/aria-current="page">내 도구</);
+    expect(body).toMatch(/aria-current="page">내 서비스</);
   });
 
   it("기간 바꾸기·전체는 한 주씩", async () => {
@@ -195,6 +195,8 @@ describe("효과 화면", () => {
   it("숫자가 없으면 0 안내, 승인 전이면 공개 전 안내", async () => {
     const zero = await (await get("/ko/dashboard/tools/stats-tool-two/stats", { cookie })).text();
     expect(zero).toContain("아직은 모두 0이에요");
+    expect(zero).toContain('href="/ko/makers/check?url=');
+    expect(zero).not.toContain("AI가 찾을 수 있는 곳에");
     expect(zero).not.toContain("어떤 검색에 나왔나요");
     const pending = await (await get("/ko/dashboard/tools/stats-tool-three/stats", { cookie })).text();
     expect(pending).toContain("아직 공개 전이에요");

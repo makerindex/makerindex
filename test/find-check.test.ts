@@ -1,6 +1,6 @@
 // 「AI가 내 도구를 찾을 수 있을까?」 점검(12/12 확정): robots.txt 읽기, 9가지 확인(2판: 확인 못 함·검색 차단 표시·대표 주소·사이트맵 안 이 주소·플랫폼·참고), 붙여 넣을 말, 화면·횟수 제한·링크
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { findAppJsonLd, findCanonical, parseRobots, robotsAllows, robotsDirectives, runFindCheck, visibleText } from "../src/db/find-check";
+import { findAppJsonLd, findCanonical, parseRobots, robotsAllows, robotsDirectives, ruleMatches, runFindCheck, visibleText } from "../src/db/find-check";
 import { senderKeyFor } from "../src/db/reports";
 import { utcDay } from "../src/lib/time";
 import { askSentence, findCheckPage } from "../src/views/find-check";
@@ -44,6 +44,21 @@ describe("robots.txt와 페이지 읽기", () => {
     expect(robotsAllows(r, "Googlebot", "/private/x")).toBe(true);
     expect(robotsAllows(r, "Googlebot", "/a.pdf")).toBe(false);
     expect(r.sitemaps).toEqual(["https://a.example.com/sm.xml"]);
+  });
+  it("robots 규칙의 *·$ 맞추기는 정규식 없이 하고, * 가 많은 악성 규칙에도 멈추지 않는다", () => {
+    expect(ruleMatches("/private", "/private/x")).toBe(true);
+    expect(ruleMatches("/private", "/pri")).toBe(false);
+    expect(ruleMatches("/*.pdf$", "/a/b.pdf")).toBe(true);
+    expect(ruleMatches("/*.pdf$", "/a/b.pdf?x=1")).toBe(false);
+    expect(ruleMatches("/*.pdf", "/a/b.pdf?x=1")).toBe(true);
+    expect(ruleMatches("/a*b*c", "/a-x-b-y-c-z")).toBe(true);
+    expect(ruleMatches("/a.b", "/axb")).toBe(false); // 점은 그냥 글자
+    expect(ruleMatches("*", "/anything")).toBe(true);
+    const evil = `/${"*a".repeat(20)}*b`;
+    const path = `/${"a".repeat(2000)}`;
+    const started = Date.now();
+    expect(robotsAllows(parseRobots(`User-agent: *\nDisallow: ${evil}`), "GPTBot", path)).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
   it("보이는 글은 <head>·스크립트·noscript를 빼고, JSON-LD는 @graph 안까지 찾는다", () => {
     expect(visibleText(SPA)).toBe("Loading…");
@@ -100,6 +115,11 @@ describe("9가지 점검", () => {
     expect(ko).toContain("이미 MakerIndex에 올라 있어요");
     expect(ko).not.toContain("지금 올리기 · 30초");
     expect(ko).toContain(`href="https://www.bing.com/search?q=${encodeURIComponent('"FC Timer"')}" target="_blank" rel="noopener"`);
+    // AI에 찾히기(12/12 AiFindable): 올라 있으면 주인 숫자로 가는 길, 숫자 칸 제목은 「주인 화면에서 보는 숫자」
+    expect(ko).toContain(`내 서비스 숫자 보기 →`);
+    expect(ko).toContain(`href="/ko/dashboard/tools/fc-${U}/stats"`);
+    expect(ko).toContain("소유자 화면에서 보는 숫자");
+    expect(ko).not.toContain("올린 뒤에는 이런 숫자를 봐요");
   });
 
   it("설명이 길어도 됨으로 치고, 잘릴 수 있다는 안내만 붙인다(12/12 대표)", async () => {
@@ -131,7 +151,7 @@ describe("9가지 점검", () => {
     expect(en).toContain(`My page failed these checks on makerindex.test/makers/check: (1) robots.txt blocks OAI-SearchBot; allow them; (2) the first-screen text`);
     expect(en).toContain("(5) there is no sitemap");
     expect(en).toContain(`then read ${BASE}/docs/agents and list the tool on MakerIndex.`);
-    expect(askSentence("ko", r, BASE)).toContain("(3) meta description이 없어요.");
+    expect(askSentence("ko", r, BASE)).toContain("(3) 설명(meta description)이 없어요.");
 
     // 결과 화면: 안 올라 있으면 「지금 올리기」(주소를 채운 올리기 화면)와 두 갈래
     const ko = (await findCheckPage({ lang: "ko", baseUrl: BASE, input: r.url, result: r })).toString();
@@ -145,7 +165,16 @@ describe("9가지 점검", () => {
     expect(ko).toContain("Brave는 이런 등록 화면이 없어요.");
     expect(ko).toContain('href="https://search.brave.com/submit-url" target="_blank" rel="noopener"');
     expect(ko).toContain("「소유자 확인」이 자동으로 붙어요");
-    expect(ko).toContain(`data-copy="이 도구를 MakerIndex에 올려 줘. ${BASE}/docs/agents 를 읽고 그대로 해."`);
+    // 아직 안 올렸으면: 「올린 뒤에는 이런 숫자를 봐요」(예시 숫자라고 밝힘), 주인 링크는 없음
+    expect(ko).toContain("올린 뒤에는 이런 숫자를 봐요");
+    expect(ko).toContain("예시 숫자");
+    expect(ko).toContain("alert phone when pc freezes");
+    // 숫자의 범위를 밝힌다: 연결한 AI에서만 세고, 결과에 든 것이 AI가 말해 준 것은 아님(「보여 줬다」고 하지 않음)
+    expect(ko).toContain("MakerIndex를 연결한 Claude·ChatGPT에서만 세요");
+    expect(ko).not.toContain("보여 줬는지");
+    expect(ko).not.toContain("/stats");
+    expect(ko.indexOf("올린 뒤에는 이런 숫자를 봐요")).toBeLessThan(ko.indexOf('id="h-list"'));
+    expect(ko).toContain(`data-copy="이 프로젝트를 MakerIndex에 올려 줘. ${BASE}/docs/agents 를 읽고 그대로 해."`);
   });
 
   it("열리지 않거나 다른 곳으로 넘기면: 페이지 안 항목은 「확인 못 함」", async () => {
@@ -174,13 +203,14 @@ describe("9가지 점검", () => {
       ["opens", "ok"], ["robots", "no"], ["noindex", "no"], ["canonical", "no"], ["text", "ok"], ["meta", "ok"], ["jsonld", "ok"], ["sitemap", "na"], ["listed", "no"],
     ]);
     expect(r.items[2]!.facts).toEqual({ found: ["nosnippet", "noindex"], where: ["meta", "header"], searchBlocked: true });
-    expect(r.items[3]!.facts).toEqual({ href: "https://old-fc.example.com/" });
+    expect(r.items[3]!.facts).toEqual({ href: "https://old-fc.example.com/", kind: "page" });
     expect(r.items[7]!.facts).toMatchObject({ index: true, count: 3 });
     expect(r.unknown).toBe(1);
     expect(r.refs).toEqual({ cloudflare: true, cards: ["/.well-known/agent-card.json"], registry: [{ name: "io.github.fc/test", url: `https://${host}/mcp` }] });
     const ask = askSentence("ko", r, BASE)!;
-    expect(ask).toContain("(2) 페이지에 nosnippet, noindex가 있어요(meta robots 태그와 응답 머리글 X-Robots-Tag). 지워 줘");
-    expect(ask).toContain("(3) canonical이 https://old-fc.example.com/ 를 가리켜요. 지금 주소로 바꿔 줘");
+    expect(ask).toContain("(2) 페이지에 nosnippet, noindex 설정이 있어요(meta robots 태그와 응답 헤더 X-Robots-Tag). 검색에 나와야 하는 페이지면 지워 줘");
+    // 같은 사이트 안의 다른 주소를 대표로 둔 것은 일부러일 수 있어서 고쳐 달라고 하지 않는다(12/17)
+    expect(ask).not.toContain("canonical");
     const ko = (await findCheckPage({ lang: "ko", baseUrl: BASE, input: r.url, result: r })).toString();
     expect(ko).toContain("9개 중 4개 됐어요 · 확인 못 함 1개");
     expect(ko).toContain("? 확인 못 함");
@@ -197,7 +227,7 @@ describe("9가지 점검", () => {
     });
     expect(r.items[0]).toMatchObject({ state: "no", facts: { status: 403, reason: "challenge" } });
     const en = (await findCheckPage({ lang: "en", baseUrl: BASE, input: r.url, result: r })).toString();
-    expect(en).toContain("Cloudflare challenge");
+    expect(en).toContain("Cloudflare");
     const gz = await runFindCheck(ctx.env.DB, "https://gz-fc.example.com/", {
       fetcher: fake({
         "https://gz-fc.example.com/": { body: GOOD },
@@ -216,7 +246,7 @@ describe("9가지 점검", () => {
     expect(r.unknown).toBe(4);
     const ko = (await findCheckPage({ lang: "ko", baseUrl: BASE, input: url, result: r })).toString();
     expect(ko).toContain("남의 플랫폼에 있는 페이지예요");
-    expect(ko).toContain("남의 플랫폼 주소라 보지 않았어요. 프로젝트의 About·설명 칸을 채우세요.");
+    expect(ko).toContain("다른 회사가 운영하는 곳이라 확인하지 않았어요. 프로젝트의 소개(About) 칸을 채워 두세요.");
     expect(ko).toContain(encodeURIComponent("site:github.com/fc-owner/fc-repo"));
     expect(ko).not.toContain('id="h-ref"');
     expect(askSentence("en", r, BASE)).toBe(`List this tool on MakerIndex. Read ${BASE}/docs/agents and follow it.`);
@@ -226,13 +256,20 @@ describe("9가지 점검", () => {
 describe("화면", () => {
   it("영어·한국어 점검 전 화면, 링크, 사이트맵", async () => {
     const en = await (await ctx.fetchApp("/makers/check")).text();
-    expect(en).toContain("Can AI assistants find your tool? Check your page");
+    expect(en).toContain("<h1>Can AI assistants find your tool? Check your page</h1>");
+    // 「AI 검색 최적화(GEO)」는 이 페이지의 title·설명에만(12/12 AiFindable), 설명은 우리 점검 기준대로 160자 안
+    expect(en).toContain("<title>AI search optimization (GEO) check: can AI assistants find your tool? · MakerIndex</title>");
+    for (const page of [en, await (await ctx.fetchApp("/ko/makers/check")).text()]) {
+      const desc = /<meta name="description" content="([^"]*)"/.exec(page)?.[1] ?? "";
+      expect(desc.length).toBeGreaterThan(50);
+      expect([...desc].length).toBeLessThanOrEqual(160);
+    }
     expect(en).toContain('action="/makers/check"');
     expect(en).toContain("The text is there without JavaScript");
     expect(en).toContain('"@type":"WebApplication"');
     expect(en).toContain('"@type":"FAQPage"');
     const ko = await (await ctx.fetchApp("/ko/makers/check")).text();
-    expect(ko).toContain("AI가 내 도구를 찾을 수 있을까?");
+    expect(ko).toContain("AI가 내 서비스를 찾을 수 있을까?");
     expect(ko).toContain('action="/ko/makers/check"');
     expect(await (await ctx.fetchApp("/makers")).text()).toContain('href="/makers/check"');
     // 첫 화면 맨 앞 칸이 점검(12/12 HomeV2), 같은 칸에서 바로 올리기도
@@ -243,6 +280,10 @@ describe("화면", () => {
     // 첫 화면 번호 칸도 점검 항목과 같은 9개(12/12: 설명은 9가지인데 칸은 7개였음)
     expect((/<ol class="check-steps"[\s\S]*?<\/ol>/.exec(home)?.[0].match(/<li>/g) ?? []).length).toBe(9);
     expect(home).toContain("<b>9</b>MakerIndex 등록");
+    // ③ 칸: 주인 화면 숫자 예시(실제 도구 숫자 아님을 「예시」로 밝힘)
+    expect(home).toContain("AI가 찾고, 숫자로 봐요");
+    expect(home).toContain('<span class="ex">예시</span>');
+    expect(home).not.toContain("<h1>AI 검색 최적화");
     expect(await (await ctx.fetchApp("/ko/makers/launch")).text()).toContain('href="/ko/makers/check"');
     expect(await (await ctx.fetchApp("/sitemap.xml")).text()).toContain(`${BASE}/makers/check`);
   });

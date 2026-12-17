@@ -25,9 +25,11 @@ const C = {
     noteStrong: "Zeros are common in the first months.",
     note: "These are only numbers MakerIndex counted itself. Nothing is inflated, and we never claim to count what we cannot.",
     zeroH: "Everything is still 0",
-    zeroP: "Your tool is public and AIs can find it. The numbers start when AIs search MakerIndex.",
+    zeroP: "Your tool is public, so it shows up in MakerIndex search and to AIs connected to MakerIndex. The numbers start when AIs search MakerIndex.",
     zeroL1: "The public page is in the site map search engines read. It usually shows up within days to weeks.",
     zeroL2: (a: (t: string) => string) => html`The more specific “Who it is for” and “What it does” are, the more often AI searches match it. Ask your AI to improve the card (${raw(a("how publishing works"))}).`,
+    zeroL1Unverified: (a: (t: string) => string) => html`Once you verify that you own it, the public page always goes into the site map search engines read (${raw(a("verify"))}).`,
+    zeroL3: (a: (t: string) => string) => html`You can also check for free whether AI can read your own site (${raw(a("free check"))}).`,
     pendingH: "Not public yet",
     pendingP: "It goes live when you approve it, and the numbers start then.",
     pendingLink: "Waiting for approval",
@@ -67,32 +69,34 @@ const C = {
     askNote: "Only you and your agents can see it, with your agent key. It is separate from the public tool-search MCP.",
   },
   ko: {
-    title: (n: string) => `${n} 홍보 효과`,
-    crumbTools: "내 도구",
+    title: (n: string) => `${n} 통계`,
+    crumbTools: "내 서비스",
     crumbStats: "효과",
     periodGroup: "기간",
     noteStrong: "처음 몇 달은 0이 흔해요.",
     note: "여기 숫자는 MakerIndex가 직접 센 것만 보여 줘요. 부풀리지 않고, 셀 수 없는 것은 세었다고 말하지 않아요.",
     zeroH: "아직은 모두 0이에요",
-    zeroP: "도구는 공개됐고, AI가 찾을 수 있는 곳에 올라가 있어요. 숫자는 AI들이 MakerIndex를 검색할 때부터 쌓여요.",
-    zeroL1: "공개 페이지는 검색엔진이 읽는 사이트 목록에 올려 뒀어요. 보통 며칠~몇 주 뒤에 잡혀요.",
+    zeroP: "서비스가 공개돼서 MakerIndex 검색과 MakerIndex를 연결한 AI에서 검색돼요. 숫자는 AI가 MakerIndex를 검색할 때부터 쌓여요.",
+    zeroL1: "공개 페이지는 검색엔진이 읽는 사이트 목록에 올려 뒀어요. 보통 며칠에서 몇 주 뒤에 검색돼요.",
     zeroL2: (a: (t: string) => string) => html`카드의 「누구에게」·「하는 일」이 구체적일수록 AI 검색에 잘 걸려요. 내 AI에게 카드를 고쳐 달라고 해 보세요(${raw(a("올리는 법"))}).`,
+    zeroL1Unverified: (a: (t: string) => string) => html`소유자를 확인하면 공개 페이지가 검색엔진이 읽는 사이트 목록에 늘 들어가요(${raw(a("소유자 확인하기"))}).`,
+    zeroL3: (a: (t: string) => string) => html`AI가 내 사이트를 읽을 수 있는지도 무료로 점검해 보세요(${raw(a("무료 점검"))}).`,
     pendingH: "아직 공개 전이에요",
     pendingP: "승인하면 공개되고, 그때부터 숫자가 쌓여요.",
     pendingLink: "승인 대기 보기",
-    hiddenH: "숨긴 도구예요",
-    hiddenP: "숨긴 도구는 검색에 나오지 않아서 숫자가 늘지 않아요.",
+    hiddenH: "숨긴 서비스예요",
+    hiddenP: "숨긴 서비스는 검색에 나오지 않아서 숫자가 늘지 않아요.",
     cards: [
-      ["AI 도구 검색에 나온 횟수", "AI가 도구 찾기 MCP로 검색했을 때 결과에 들어간 횟수"],
-      ["자세히 본 횟수", "AI가 이 도구의 상세 정보를 가져간 횟수"],
+      ["AI 검색에 나온 횟수", "연결된 AI가 MakerIndex에서 검색했을 때 결과에 들어간 횟수"],
+      ["자세히 본 횟수", "AI가 이 서비스의 상세 정보를 가져간 횟수"],
       ["AI가 페이지를 읽은 횟수", "AI 봇이나 AI 답변의 링크로 공개 페이지에 온 횟수"],
       ["사이트로 넘어간 횟수", "MakerIndex에서 내 사이트 링크를 누른 횟수"],
     ] as const,
     times: (n: number) => html`${n.toLocaleString("ko-KR")}<span> 번</span>`,
     prev: (days: number, n: number) => `이전 ${days}일 ${n.toLocaleString("ko-KR")}번`,
     since: (d: string) => `${d}부터 집계한 숫자`,
-    chartDaily: "하루마다 검색에 나온 횟수",
-    chartWeekly: "주마다 검색에 나온 횟수",
+    chartDaily: "날짜별 검색에 나온 횟수",
+    chartWeekly: "주별 검색에 나온 횟수",
     tipDefault: "막대에 마우스를 올리면 그날 숫자가 보여요",
     tipDay: (d: string, n: number) => `${d} · 검색에 ${n}번 나옴`,
     tipWeek: (d: string, n: number) => `${d}부터 한 주 · 검색에 ${n}번 나옴`,
@@ -108,12 +112,12 @@ const C = {
     colShown: "나온 횟수",
     other: (n: number, below: boolean) => `그 밖의 문구 ${n.toLocaleString("ko-KR")}개${below ? ` (각 ${QUERY_MIN}번 미만)` : ""}`,
     cantH: "셀 수 없는 것",
-    cant1: html`AI가 사용자에게 실제로 이 도구를 <strong>추천했는지</strong>`,
+    cant1: html`AI가 사용자에게 실제로 이 서비스를 <strong>추천했는지</strong>`,
     cant2: "내 사이트에 간 뒤 가입·결제했는지",
     cantP: "그래서 「AI가 N번 추천했어요」, 「AI 순위 N위」 같은 말은 쓰지 않아요. 같은 질문에도 AI가 고르는 목록은 매번 달라요.",
     askH: "내 AI에게 물어봐도 돼요",
     askP: "같은 숫자를 내 AI도 읽을 수 있어요. 「MakerIndex 홍보 잘 되고 있어?」라고 물어보세요.",
-    askNote: "소유자와 소유자의 에이전트만 에이전트 키로 볼 수 있어요. 남들이 쓰는 도구 찾기 MCP와는 따로예요.",
+    askNote: "소유자와 소유자의 에이전트만 에이전트 키로 볼 수 있어요. 공개 검색용 MCP와는 따로예요.",
   },
 };
 
@@ -124,7 +128,7 @@ export interface StatsPageData {
   lang: Lang;
   baseUrl: string;
   owner: Owner & { provider: string };
-  tool: { slug: string; name: string; status: "pending" | "published" | "hidden" };
+  tool: { slug: string; name: string; status: "pending" | "published" | "hidden"; ownership?: string; url?: string };
   stats: ToolStats;
 }
 
@@ -162,7 +166,7 @@ export function statsPage(o: StatsPageData) {
         ? html`<section class="card"><h2>${c.hiddenH}</h2><p class="mut">${c.hiddenP}</p></section>`
         : allZero
           ? html`<section class="card zero-box"><h2>${c.zeroH}</h2><p>${c.zeroP}</p>
-<ul><li>${c.zeroL1}</li><li>${c.zeroL2((t) => `<a href="${pathFor(o.lang, "/makers")}">${t}</a>`)}</li></ul></section>`
+<ul><li>${o.tool.ownership === "unverified" ? c.zeroL1Unverified((t) => `<a href="${pathFor(o.lang, `/dashboard/tools/${o.tool.slug}/verify`)}">${t}</a>`) : c.zeroL1}</li><li>${c.zeroL2((t) => `<a href="${pathFor(o.lang, "/makers")}">${t}</a>`)}</li><li>${c.zeroL3((t) => `<a href="${pathFor(o.lang, "/makers/check")}${o.tool.url ? `?url=${encodeURIComponent(o.tool.url)}` : ""}">${t}</a>`)}</li></ul></section>`
           : "";
 
   const cards = html`<section class="nums" aria-label="${PERIOD_LABEL[o.lang][s.period]}">${KEYS.map((k, i) => {

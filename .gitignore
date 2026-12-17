@@ -9,3 +9,6 @@ node_modules/
 # MCP Registry 올리기 도구(내려받은 실행 파일, 저장소에 넣지 않음)
 registry/mcp-publisher*
 registry/.mcpregistry_*
+
+# 내 PC에서만 쓰는 설정과 만든 페이지(원본은 「사이트 개편안.md」)
+.claude/

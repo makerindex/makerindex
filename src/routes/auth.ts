@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
+import { designLevel } from "../lib/design";
 import { SESSION_COOKIE, type GithubProfile, createSession, deleteSession, ownerFromSession, upsertGithubOwner } from "../db/owners";
 import type { Env } from "../env";
 import { randomToken, safeEqual } from "../lib/crypto";
@@ -17,6 +18,15 @@ const isLocalHost = (c: C) => ["localhost", "127.0.0.1", "[::1]"].includes(new U
 /** 로그인 뒤 돌아갈 곳: 우리 사이트 안의 주소만(남의 사이트로 튀는 것 방지) */
 export function safeNext(next: string | undefined | null): string {
   return next && /^\/(?!\/)[\w\-./?=&%]*$/.test(next) && !next.includes("\\") ? next : "/dashboard";
+}
+
+/** 로그인한 적이 있는 브라우저인지(상단 메뉴의 「로그인/마이페이지」만 가른다. 권한 확인은 currentOwner로) */
+export const hasSession = (c: C) => Boolean(getCookie(c, SESSION_COOKIE));
+
+/** 로그인이 필요한 화면에서 보낼 곳. 새 디자인 2단계는 무엇을 읽는지 먼저 보여 주는 /login을 거친다 */
+export function loginPath(c: C, next: string): string {
+  const q = `?next=${encodeURIComponent(next)}`;
+  return designLevel(c.env) === 2 ? `${/^\/ko(\/|$)/.test(next) ? "/ko" : ""}/login${q}` : `/auth/github${q}`;
 }
 
 export async function currentOwner(c: C) {

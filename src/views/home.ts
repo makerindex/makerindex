@@ -31,7 +31,7 @@ export function homePage(o: { lang: Lang; baseUrl: string; recent: PublicTool[];
   const body = html`<div class="stack">
 <section style="display:flex;flex-direction:column;gap:16px">
 <h2 class="sec-h2">${h.flowH}</h2>
-<ol class="steps">${h.steps.map(([title, text, note], i) => html`<li class="step${i === 0 ? " hot" : ""}"><span class="n">${i + 1}</span><h3>${title}</h3><p>${text}</p><p class="t">${note}</p></li>`)}</ol>
+<ol class="steps">${h.steps.map(([title, text, note], i) => html`<li class="step${i === 0 ? " hot" : ""}"><span class="n">${i + 1}</span><h3>${title}</h3><p>${text}</p>${i === 2 ? html`<div class="mini"><div class="r"><span>${h.stepMini.head}</span><span class="ex">${h.stepMini.ex}</span></div>${h.stepMini.rows.map(([k, n]) => html`<div class="r"><span>${k}</span><b>${n}</b></div>`)}<div class="mut">${h.stepMini.q}</div></div>` : ""}<p class="t">${note}</p></li>`)}</ol>
 <p style="margin:0;font-size:15px" class="mut">${h.proof} <a href="${pathFor(o.lang, RESEARCH_PATH)}">${h.proofLink}</a></p>
 </section>
 

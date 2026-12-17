@@ -1,6 +1,12 @@
 # MakerIndex
 
-Source code of [makerindex.dev](https://makerindex.dev): an index where AI assistants find small, new software by solo makers and small teams, and check facts from public records before installing it.
+Source code of [makerindex.dev](https://makerindex.dev), which checks whether AI assistants recommend your product.
+
+- A free site check at `/makers/check`: whether AI crawlers and search engines can read your pages, plus basic security checks
+- "Has AI learned about my product?" at `/makers/learned`: your launch date next to each AI model's training cutoff
+- Ordering, payment and report pages for the paid AI answer survey. They stay off unless `ORDERS` is set. The survey runner itself (questions, models and scoring) is not in this repository
+
+It is also an index of apps, MCP servers and AI agents that AI assistants can search:
 
 - A website (search, tool pages, maker dashboard)
 - A read API: `GET /api/v1/tools`, `GET /api/v1/tools/<slug>`, `GET /api/v1/lookup?url=<address>`
@@ -30,11 +36,11 @@ Tests (they start the Worker locally with Miniflare):
 npm test
 ```
 
-GitHub sign-in needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in a `.dev.vars` file (never committed). Everything else runs without keys.
+GitHub sign-in needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in a `.dev.vars` file (never committed). Everything else runs without keys. Paid features stay off until their settings are added.
 
 ## What is not here
 
-Planning notes, research and the operator's decision records stay private. The list of names the importer skips (`src/data/import-exclude.ts`) is empty in this copy.
+Planning notes, research and the operator's decision records stay private. So does the code that runs the paid survey. In this copy, the list of names the importer skips (`src/data/import-exclude.ts`) and the text that drafts survey questions (`src/data/question-drafts.ts`) are empty.
 
 ## Rules this code keeps
 

@@ -9,6 +9,7 @@ import { CHECK_ICON, cautionBadges, isAiSummary } from "./parts";
 import type { AltSummary } from "../db/alternatives";
 import { toolAnswerBox, toolAnswerQuestion, toolAnswerText } from "./tool-answer";
 import { beforeInstallBox } from "./before-install";
+import { isIndexable } from "../lib/indexing";
 
 const LANG_NAMES: Record<string, string> = { en: "English", ko: "한국어", ja: "日本語", zh: "中文", es: "Español", de: "Deutsch", fr: "Français", pt: "Português" };
 
@@ -182,6 +183,8 @@ ${tool.written_by_ai ? html`<dt>${T.labels.postedBy}</dt><dd>${T.aiWritten}</dd>
     title: `${tool.name} — ${tool.tagline} · MakerIndex`,
     description: tool.tagline,
     nav: "find",
+    // 사실이 충분한 카드만 검색 엔진에(12/12 대표 결정, src/lib/indexing.ts)
+    noindex: !isIndexable(tool),
     headExtra,
     afterHead,
     body,

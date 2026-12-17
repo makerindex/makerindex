@@ -17,6 +17,7 @@ import { logActivity } from "./owners";
 export const REGISTRY = "https://registry.modelcontextprotocol.io/v0.1/servers";
 const SOURCE = "mcp_registry";
 // 12/10 저녁 대표 결정(3일 토론 2-A): 50 → 15. 알파벳 순이라 작은 회사 서비스가 몰리고 1클릭 넘겨받기가 안 되는 카드가 많아서
+// 12/12 대표: 잠깐 30으로 올렸다가 15로 되돌림(12/11 점검에서 고친 카드 16장 중 15장이 레지스트리 카드 → 늘리는 몫은 GitHub로)
 export const DAILY_MAX = 15;
 /** 한 번(한 시간)에: 새로 올리는 수, 링크·AI까지 가 보는 수, 읽는 페이지 수 */
 export const PER_RUN = 5;

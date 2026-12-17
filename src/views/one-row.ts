@@ -12,20 +12,20 @@ const T = {
     description: "Everything about MakerIndex in one table row, ready to paste into a list of places to launch or list a tool.",
     lead: "For people who keep lists of places to launch or list a tool. Here is everything in one row, ready to paste. Each cell links to the page that backs it.",
     heads: ["Name", "What it is", "Price", "Review", "What makers get", "How to list"],
-    what: "An index of small software that AI assistants search, with facts to check before installing",
+    what: "A free index of software that AI assistants search, with facts to check before installing",
     price: "Free. Listing is never paid",
     priceLink: "free forever",
-    review: "Automatic AI review. Live right away; unsure ones wait for a person",
-    gets: "Owner verification money can't buy · before-install facts · how often AI searches showed the tool",
+    review: "Automatic AI review. Cards go live right away; unclear ones wait for a person to check",
+    gets: "Owner verification (not for sale) · facts to check before installing · how often the tool appeared in AI searches",
     how: "Tell your AI “publish this to MakerIndex”, or sign in with GitHub at",
     mdH: "Markdown table row",
     itemH: "One-line list item",
     copy: "Copy",
     copied: "Copied",
     notH: "Not for sale",
-    notP: "Ranking, a paid spot in AI results, paid reviews, badges without requirements.",
+    notP: "Ranking, a paid spot in AI results, articles that praise someone's tool for money, badges for tools that don't meet the requirements.",
     rankLink: "How ranking works",
-    importH: "Also listed without asking",
+    importH: "Some tools are listed without asking their makers",
     importP: "Some cards are imported from public lists and marked unverified. Makers can claim them or ask for them to be taken down.",
     staleH: "If this row goes stale",
     staleP: `This page is the source. Last checked December 2026. Corrections: ${CONTACT}`,
@@ -33,37 +33,37 @@ const T = {
   ko: {
     title: "표에 넣을 MakerIndex 한 줄",
     description: "출시할 곳·등록할 곳 목록에 그대로 붙일 수 있게 MakerIndex를 표 한 줄로 정리했어요.",
-    lead: "도구를 출시하거나 등록할 곳 목록을 만드는 분께. MakerIndex를 표 한 줄로 정리했어요. 그대로 붙여 쓰세요. 칸마다 근거가 되는 페이지로 이어져요.",
+    lead: "서비스를 출시하거나 등록할 곳을 목록으로 정리하는 분께. MakerIndex를 표 한 줄로 정리했어요. 그대로 붙여 쓰세요. 칸마다 근거가 되는 페이지로 이어져요.",
     heads: ["이름", "무엇인가", "가격", "심사", "만든 사람이 받는 것", "올리는 법"],
-    what: "AI가 찾아 쓰는 작은 프로그램 목록. 설치하기 전에 확인할 사실을 함께 보여 줌",
+    what: "AI가 검색하는 무료 소프트웨어 목록. 설치 전에 확인할 사실도 함께 보여 줌",
     price: "무료. 올리는 데 돈을 받지 않음",
     priceLink: "영원히 무료인 것",
-    review: "AI 자동 심사. 바로 공개되고, 판단이 어려운 것만 사람이 봄",
-    gets: "돈으로 못 사는 소유자 확인 · 설치 전 확인 사항 · AI 검색에 나온 횟수",
+    review: "AI 자동 심사. 바로 공개되고, 판단이 어려운 것은 사람이 본 뒤 공개",
+    gets: "돈으로 살 수 없는 소유자 확인 · 설치 전 확인 사항 · AI 검색에 나온 횟수",
     how: "내 AI에게 「MakerIndex에 올려 줘」, 또는 GitHub 로그인으로",
     mdH: "표 한 줄(Markdown)",
     itemH: "목록 한 줄",
     copy: "복사",
     copied: "복사했어요",
     notH: "팔지 않는 것",
-    notP: "순위, AI 검색 결과 속 돈 받은 자리, 돈 받고 쓰는 후기, 요건 없이 주는 배지.",
+    notP: "순위, AI 검색 결과 속 광고, 돈을 받고 남의 소프트웨어를 좋게 써 주는 글, 요건 없이 주는 배지.",
     rankLink: "순위는 이렇게 정해요",
-    importH: "묻지 않고 올라간 카드도 있어요",
+    importH: "만든 사람에게 묻지 않고 올린 카드도 있어요",
     importP: "공개 목록에서 가져와 「소유자 미확인」으로 표시한 카드가 있어요. 만든 사람이 넘겨받거나 내려 달라고 할 수 있어요.",
-    staleH: "이 줄이 낡으면",
-    staleP: `이 페이지가 원본이에요. 마지막 확인 2026년 12월. 바로잡을 것: ${CONTACT}`,
+    staleH: "붙여 쓴 한 줄이 오래됐다면",
+    staleP: `이 페이지에서 최신 내용을 볼 수 있어요. 마지막 확인 2026년 12월. 바로잡을 내용은 ${CONTACT}로 알려 주세요.`,
   },
 } as const;
 
 /** 붙여 쓸 글(영어 목록이 대부분이라 영어 하나로). base는 배포 주소 */
 export function pasteLines(base: string) {
   return {
-    md: `| [MakerIndex](${base}) | Index of small software that AI assistants search, with facts to check before installing | Free, listing never paid | Automatic, live right away | Owner verification, before-install facts, AI search counts | Ask your AI or ${base.replace(/^https:\/\//, "")}/submit |`,
-    item: `- [MakerIndex](${base}): free index of small software that AI assistants search, with facts to check before installing. Listing is free; owner verification can't be bought.`,
+    md: `| [MakerIndex](${base}) | Index of software that AI assistants search, with facts to check before installing | Free, listing never paid | Automatic, live right away | Owner verification, before-install facts, AI search counts | Ask your AI or ${base.replace(/^https:\/\//, "")}/submit |`,
+    item: `- [MakerIndex](${base}): free index of software that AI assistants search, with facts to check before installing. Listing is free; owner verification can't be bought.`,
   };
 }
 
-export function oneRowPage(o: { lang: Lang; baseUrl: string }) {
+export function oneRowPage(o: { lang: Lang; baseUrl: string; loggedIn?: boolean }) {
   const m = T[o.lang];
   const p = (path: string) => pathFor(o.lang, path);
   const paste = pasteLines(o.baseUrl);
@@ -81,9 +81,9 @@ export function oneRowPage(o: { lang: Lang; baseUrl: string }) {
 <h1 style="margin:0;font-size:clamp(32px,4.5vw,46px);line-height:1.1">${m.title}</h1>
 <p style="margin:0;font-size:19px" class="mut">${m.lead}</p>
 </div>
-<div style="overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px">
+<div style="overflow-x:auto;background:var(--box,#fff);border:1px solid var(--line);border-radius:12px">
 <table style="width:100%;min-width:860px;border-collapse:collapse;font-size:15px;line-height:1.5">
-<thead><tr style="background:var(--navy);color:#fff">${m.heads.map((h) => html`<th scope="col" style="${th}">${h}</th>`)}</tr></thead>
+<thead><tr style="background:var(--thead,var(--navy));color:#fff">${m.heads.map((h) => html`<th scope="col" style="${th}">${h}</th>`)}</tr></thead>
 <tbody><tr>
 <td style="${td};font-weight:600;white-space:nowrap"><a href="${p("/")}">MakerIndex</a></td>
 <td style="${td}">${m.what}</td>
@@ -101,5 +101,5 @@ export function oneRowPage(o: { lang: Lang; baseUrl: string }) {
 <div style="flex:1 1 280px;min-width:0"><h2 style="margin:0 0 6px;font-size:18px">${m.staleH}</h2><p style="margin:0" class="mut">${m.staleP}</p></div>
 </div>
 </div>`;
-  return page({ lang: o.lang, path: "/one-row", baseUrl: o.baseUrl, title: `${m.title} · MakerIndex`, description: m.description, body });
+  return page({ lang: o.lang, loggedIn: Boolean(o.loggedIn), path: "/one-row", baseUrl: o.baseUrl, title: `${m.title} · MakerIndex`, description: m.description, body });
 }

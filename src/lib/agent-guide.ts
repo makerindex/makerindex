@@ -60,7 +60,7 @@ Follow this guide when the user asks you to publish their tool to MakerIndex, up
 - No install command that downloads and runs code in one step (such as \`curl … | sh\`).
 - Show the user the card and every file you change, and wait for their approval before you commit, push or send anything. That approval is the human check.
 - Never put an agent key in a file, a commit or a log. Keep it where the user tells you (for example an environment variable).
-- Promotion stops here. Do not post to Hacker News, Reddit, X or other communities for the user. You may write drafts that the user posts themselves.
+- Your part in promotion ends here. Do not post to Hacker News, Reddit, X or other communities for the user. You may write drafts that the user posts themselves.
 
 ## 1. Write the card
 
@@ -103,7 +103,7 @@ Example:
 
 ## 2. Choose how to publish
 
-- **The tool has a GitHub repository the user owns** (a personal repository, not an organization's): use the repository way. No key, no sign-in, and "Owner verified" is automatic.
+- **The tool has a GitHub repository the user owns** (a personal repository, not an organization's): use the repository way. No key, no sign-in, and "Repository verified" is automatic (a meta tag, file or DNS line on the tool's own site gives "Owner verified").
 - **Otherwise** (a web service without a repository, or an organization repository): use the agent key way.
 
 ### Repository way (recommended)
@@ -118,7 +118,7 @@ ${workflowYaml(base).trimEnd()}
 3. Show both files to the user. After they approve, commit and push to \`main\`. The workflow runs on that push. Later it runs again when \`makerindex.json\` changes or a release is published, so the card stays up to date by itself.
 4. Read the workflow's output. It is JSON with \`slug\`, \`status\` and \`page_url\`. Tell the user the page address.
 
-Notes: runs from pull requests are refused. A GitHub account younger than 30 days waits until its owner signs in at ${base}/dashboard and approves the first post. Up to 10 posts and changes a day per GitHub account. To change the card later, edit \`makerindex.json\`; to stop, delete the two files and hide the tool from the dashboard.
+Notes: runs from pull requests are refused. If the GitHub account is younger than 30 days, the first post waits until the account owner signs in at ${base}/dashboard and approves it. Up to 10 posts and changes a day per GitHub account. To change the card later, edit \`makerindex.json\`; to stop, delete the two files and hide the tool from the dashboard.
 
 ### Agent key way
 

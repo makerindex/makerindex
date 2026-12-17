@@ -229,9 +229,9 @@ export async function toolStats(db: D1Database, tool: { id: string; created_at: 
 /** 주인의 도구(지운 것 빼고) 하나를 주소 이름으로 */
 export async function ownerTool(db: D1Database, ownerId: string, slug: string) {
   return db
-    .prepare("SELECT id, slug, name, status, created_at FROM tools WHERE slug = ? AND owner_id = ? AND status != 'removed'")
+    .prepare("SELECT id, slug, name, status, created_at, ownership, url FROM tools WHERE slug = ? AND owner_id = ? AND status != 'removed'")
     .bind(slug, ownerId)
-    .first<{ id: string; slug: string; name: string; status: "pending" | "published" | "hidden"; created_at: string }>();
+    .first<{ id: string; slug: string; name: string; status: "pending" | "published" | "hidden"; created_at: string; ownership: string; url: string }>();
 }
 
 // ── 주인 확인 배지(시안 design/mockup-v1/Badge.dc.html) ──
