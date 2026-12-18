@@ -69,6 +69,7 @@ function darkPage(o: PageOptions) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b111c">
 ${raw(ICON_LINKS)}
@@ -118,6 +119,7 @@ export function page(o: PageOptions) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no">
 ${raw(ICON_LINKS)}
 <title>${o.title}</title>
 <meta name="description" content="${o.description}">

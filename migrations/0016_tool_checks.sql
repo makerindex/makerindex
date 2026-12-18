@@ -1,4 +1,4 @@
--- 0016 「받기 전에 볼 것」(2026-12-11 대표 결정, 시안 design/mockup-v1/BeforeInstall.dc.html, 조사 reports/2026-12-11 서비스 점검과 수정 계획.md 10장).
+-- 0016 「받기 전에 볼 것」(2026-12-11 대표 결정, 시안 design/mockup-v1/BeforeInstall.dc.html).
 -- 공개 기록에서 확인한 사실만 날짜·출처와 함께 싣는다. 「안전하다」는 판정이 아니다. 점수·순서에는 쓰지 않는다.
 -- tools 표와 따로 둔다: 이 표가 아직 없어도(운영 DB 바꿈 전) 사이트는 그대로 돌고, 칸에는 「확인하지 않은 것」만 보인다.
 CREATE TABLE tool_checks (

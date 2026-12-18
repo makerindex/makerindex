@@ -30,11 +30,12 @@ export interface Env {
   /** 토스페이먼츠: CLIENT_KEY는 화면에 나가는 공개 값, SECRET_KEY는 비밀값 */
   TOSS_CLIENT_KEY?: string;
   TOSS_SECRET_KEY?: string;
-  /** Polar: 앞의 둘은 비밀값, 상품 번호 둘은 공개해도 되는 값 */
+  /** Polar: 앞의 둘은 비밀값, 상품 번호 셋은 공개해도 되는 값 */
   POLAR_ACCESS_TOKEN?: string;
   POLAR_WEBHOOK_SECRET?: string;
   POLAR_PRODUCT_BASIC?: string;
   POLAR_PRODUCT_STANDARD?: string;
+  POLAR_PRODUCT_DEEP?: string;
   /** "1"이면 Polar의 시험 환경(sandbox)으로 결제해 본다. 내 PC에서만 듣는다. 시험 환경은 계정, 토큰, 상품 번호가 따로다 */
   POLAR_SANDBOX?: string;
   /** 메일 보내기(Cloudflare Email Sending). 보내는 도메인을 연결한 뒤 wrangler.toml에 넣는다 */

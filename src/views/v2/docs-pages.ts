@@ -46,7 +46,7 @@ function ranking(o: Page) {
       `<h1>${l("순서는 이 세 가지로 정해요.<br><em>돈으로는 바뀌지 않아요</em>", "Three things set the order.<br><em>Money isn't one of them</em>")}</h1><p class="lead">${l("MakerIndex 웹사이트에서 보는 순서와 AI에게 주는 순서가 같아요.", "The website and AI assistants get the same order.")}</p>`,
       "",
       "calm",
-    ) + `<div class="wrap"><div class="summary-layout rank-top"><ol class="ladder"><li><span class="n" aria-hidden="true">1</span><div><b>${l("검색어와 얼마나 맞는지", "How well it matches the search")}</b><p>${l("카드 내용과 검색어를 비교해요.", "We compare the tool card with the search words.")}</p></div></li><li><span class="n" aria-hidden="true">2</span><div><b>${l("소유자가 확인됐는지", "Whether the owner is verified")}</b><p>${l("소유자가 확인된 소프트웨어가 먼저예요.", "Tools confirmed by their maker come first.")}</p></div></li><li><span class="n" aria-hidden="true">3</span><div><b>${l("카드를 얼마나 최근에 고쳤는지", "How recently the card was updated")}</b><p>${l("최근에 고친 카드가 먼저예요.", "Recently updated cards come first.")}</p></div></li></ol><div class="panel notused"><h2>${l("순서에 넣지 않는 것", "What we leave out")}</h2><ul><li>${ico("close")}${l("돈", "Money")}</li><li>${ico("close")}${l("조사 리포트를 샀는지", "Whether you bought a report")}</li><li>${ico("close")}${l("우리가 매기는 점수나 평가", "Our own scores or opinions")}</li></ul></div></div>
+    ) + `<div class="wrap"><div class="summary-layout rank-top"><ol class="ladder"><li><span class="n" aria-hidden="true">1</span><div><b>${l("검색어와 얼마나 맞는지", "How well it matches the search")}</b><p>${l("카드 내용과 검색어를 비교해요.", "We compare the tool card with the search words.")}</p></div></li><li><span class="n" aria-hidden="true">2</span><div><b>${l("소유자가 확인됐는지", "Whether the owner is verified")}</b><p>${l("소유자가 확인된 소프트웨어가 먼저예요.", "Tools confirmed by their maker come first.")}</p></div></li><li><span class="n" aria-hidden="true">3</span><div><b>${l("카드를 얼마나 최근에 고쳤는지", "How recently the card was updated")}</b><p>${l("최근에 고친 카드가 먼저예요.", "Recently updated cards come first.")}</p></div></li></ol><div class="panel notused"><h2>${l("순서에 넣지 않는 것", "What we leave out")}</h2><ul><li>${ico("close")}${l("돈", "Money")}</li><li>${ico("close")}${l("진단 리포트를 샀는지", "Whether you bought a report")}</li><li>${ico("close")}${l("우리가 매기는 점수나 평가", "Our own scores or opinions")}</li></ul></div></div>
 ${rules(o.lang, "ranking", l("기준 전체", "All the rules"))}
 ${goGrid(l("이어서 보기", "Keep reading"), [
       { href: u("/tools"), icon: "search", t: l("소프트웨어 찾기", "Find tools"), s: l("이 순서로 찾은 결과를 봐요", "See results in this order") },
@@ -64,16 +64,16 @@ function freeForever(o: Page) {
     o,
     "free-forever",
     overview(
-      `<h1>${l("올리고 찾는 일은<br><em>계속 무료예요</em>", "Listing and finding tools<br><em>stay free</em>")}</h1><p class="lead">${l("돈을 받는 것은 AI 추천 조사 하나예요. 지금 무료인 것은 계속 무료예요.", "The only thing we charge for is the AI recommendation report. What is free now stays free.")}</p><div class="hero-actions">${go(u("/submit"), l("내 서비스 올리기", "List your tool"), "primary")}${go(u("/pricing"), l("유료 조사 요금", "Report pricing"))}</div>`,
+      `<h1>${l("올리고 찾는 일은<br><em>계속 무료예요</em>", "Listing and finding tools<br><em>stay free</em>")}</h1><p class="lead">${l("돈을 받는 것은 AI 검색 노출 진단 하나예요. 지금 무료인 것은 계속 무료예요.", "The only thing we charge for is the AI visibility report. What is free now stays free.")}</p><div class="hero-actions">${go(u("/submit"), l("내 서비스 올리기", "List your tool"), "primary")}${go(u("/pricing"), l("유료 진단 요금", "Report pricing"))}</div>`,
       "",
       "calm",
     ) + `<div class="wrap"><div class="cards three-kinds"><article class="card hot">${sym("check")}<h2>${l("계속 무료", "Always free")}</h2><ul class="todo-plain">${li("check", [l("서비스 올리기와 공개 페이지", "Listing tools and public pages"), l("AI 검색 결과에 나오기", "Appearing in AI search results"), l("카드 자동 갱신", "Automatic card updates"), l("기본 통계", "Basic stats"), l("페이지 무료 점검", "The free page check")])}</ul></article>
-<article class="card">${sym("chart", "cool")}<h2>${l("유료", "Paid")}</h2><ul class="todo-plain">${li("right", [l("AI 추천 조사(한 번 결제)", "AI recommendation report (one payment)")])}</ul><p class="after-list">${l("앞으로 유료로 바뀌는 것이 있으면 30일 전에 알려 드려요.", "We announce anything else that becomes paid 30 days ahead.")}</p></article>
+<article class="card">${sym("chart", "cool")}<h2>${l("유료", "Paid")}</h2><ul class="todo-plain">${li("right", [l("AI 검색 노출 진단(한 번 결제)", "AI visibility report (one payment)")])}</ul><p class="after-list">${l("앞으로 유료로 바뀌는 것이 있으면 30일 전에 알려 드려요.", "We announce anything else that becomes paid 30 days ahead.")}</p></article>
 <article class="card never-sell">${sym("close", "warm")}<h2>${l("절대 팔지 않는 것", "Never for sale")}</h2><ul class="todo-plain no">${li("close", [l("순위 올리기", "Higher ranking"), l("AI 결과 속 광고", "Paid spots in AI results"), l("돈을 받고 남의 소프트웨어를 좋게 써 주는 글", "Paid praise for someone's tool"), l("요건 없이 주는 배지", "Badges for tools that don't meet the rules")])}</ul></article></div>
 ${rules(o.lang, "free-forever", l("약속 전체", "The full promise"))}
 ${goGrid(l("함께 볼 것", "Related"), [
       { href: u("/submit"), icon: "site", t: l("내 서비스 올리기", "List your tool"), s: l("주소 한 줄이면 돼요", "Just your tool's web address") },
-      { href: u("/pricing"), icon: "chart", t: l("유료 조사 요금", "Report pricing"), s: l(`${P.basic}부터, 한 번 결제예요`, `From ${P.basic}, one payment`) },
+      { href: u("/pricing"), icon: "chart", t: l("유료 진단 요금", "Report pricing"), s: l(`${P.basic}부터, 한 번 결제예요`, `From ${P.basic}, one payment`) },
       { href: u("/ranking"), icon: "list", t: l("순위 정하는 법", "How ranking works"), s: l("돈으로 바뀌지 않는 순서예요", "An order money can't change") },
     ])}</div>`,
   );
@@ -86,7 +86,7 @@ function refund(o: Page) {
     [1, 1, full, l("시작하기 전", "Before you start"), l("이유를 묻지 않아요", "No questions asked")],
     [1, 1, full, l("결제하고 30일 안에 시작하지 않으면", "Not started within 30 days of paying"), l("전액 환불돼요", "Refunded in full")],
     [1, 1, full, l("시작하고 24시간 안에 결과를 못 받으면", "Results later than 24 hours"), l("저희가 약속을 지키지 못한 경우예요", "When we miss the delivery time")],
-    [1, 3, l("3분의 1", "One third"), l("AI 한 곳이 끝내 답하지 않으면", "One AI never answers"), l("그만큼 돌려드리고 리포트에 이유를 적어요(정밀은 4분의 1)", "We return its share and explain why in the report (one quarter for Deep)")],
+    [1, 3, l("3분의 1", "One third"), l("AI 한 곳이 끝내 답하지 않으면", "One AI never answers"), l("그만큼 돌려드리고 리포트에 이유를 적어요", "We return its share and explain why in the report")],
     [0, 1, l("0원", "No refund"), l("시작한 뒤 마음이 바뀌면", "Change of mind after starting"), l("단순 변심은 환불되지 않아요", "The analysis has already begun")],
   ];
   const ask = mailBtn(l, l("환불 요청 메일 쓰기", "Email a refund request"), l("환불 요청", "Refund request"), l("서비스 주소: \n결제한 날: \n이유: ", "Site address: \nPayment date: \nReason: "));
@@ -94,7 +94,7 @@ function refund(o: Page) {
     o,
     "refund",
     overview(
-      `<h1>${l("「조사 시작」을 누르기 전에는<br><em>언제든 전액 환불돼요</em>", "Until you press “Start analysis”,<br><em>you get all your money back</em>")}</h1><p class="lead">${l("결제만 해서는 조사가 시작되지 않아요. 내가 직접 「조사 시작」 버튼을 누른 때가 기준이에요. 메일로 신청했다면 「시작해 주세요」라고 답장한 때예요.", "Paying alone doesn't start the analysis. What counts is when you press “Start analysis”. If you ordered by email, replying “Please start” is the start.")}</p><div class="hero-actions">${ask}${go(u("/audit/sample"), l("샘플 리포트 먼저 보기", "See the sample first"))}</div>`,
+      `<h1>${l("「조사 시작」을 누르기 전에는<br><em>언제든 전액 환불돼요</em>", "Until you press “Start analysis”,<br><em>you get all your money back</em>")}</h1><p class="lead">${l("결제만 해서는 조사가 시작되지 않아요. 내가 직접 「조사 시작」 버튼을 누른 때가 기준이에요.", "Paying alone doesn't start the analysis. What counts is when you press “Start analysis”.")}</p><div class="hero-actions">${ask}${go(u("/audit/sample"), l("샘플 리포트 먼저 보기", "See the sample first"))}</div>`,
       "",
       "calm",
     ) + `<div class="wrap">${section(
@@ -110,7 +110,7 @@ ${rules(o.lang, "refund", l("환불 기준 전체", "The full refund rules"))}
 ${goGrid(l("함께 볼 것", "Related"), [
       { href: u("/pricing"), icon: "chart", t: l("요금", "Pricing"), s: l("상품마다 들어 있는 것을 비교해요", "Compare what each report includes") },
       { href: u("/audit/sample"), icon: "report", t: l("샘플 리포트", "Sample report"), s: l("결제 전에 결과를 미리 봐요", "See the result before you pay") },
-      { href: u("/terms"), icon: "file", t: l("이용 약관", "Terms of use"), s: l("유료 조사 조건이 적혀 있어요", "Includes the terms for paid reports") },
+      { href: u("/terms"), icon: "file", t: l("이용 약관", "Terms of use"), s: l("유료 진단 조건이 적혀 있어요", "Includes the terms for paid reports") },
     ])}</div>`,
   );
 }
@@ -121,8 +121,8 @@ function privacy(o: Page) {
     [l("둘러보거나 검색할 때", "Browsing or searching"), l("누구인지 묻지 않아요. 검색어와 횟수만 기록해요", "We don't ask who you are. Search words and counts only"), l("횟수와, 이메일·긴 숫자를 지운 검색어만 보관", "Counts, and search words with emails and long numbers removed")],
     [l("서비스를 올릴 때", "Listing a tool"), l("GitHub 계정 번호, 아이디, 이름, 이메일, 계정을 만든 날", "GitHub account number, username, name, email, account creation date"), l("지워 달라고 할 때까지", "Until you ask us to delete it")],
     [l("신고할 때", "Reporting a card"), l("신고 내용과 답장받을 이메일", "The report and your reply email"), l("이메일은 신고 처리 뒤 1년", "Email: 1 year after it is handled")],
-    ...(ORDER_OPEN[o.lang] ? [[l("조사를 신청할 때", "Ordering a report"), l("이메일, 서비스 주소와 이름, 적어 주신 상황과 질문", "Email, product address and name, the situations and questions you enter"), l("결제하지 않으면 30일", "30 days if you don't pay")] as [string, string, string]] : []),
-    [l("조사를 살 때", "Buying a report"), l("조사할 주소와 질문, AI에게서 받은 답과 리포트", "Site, questions, AI answers and the report"), l("1년. 요청하면 바로 지움", "1 year, or deleted on request")],
+    ...(ORDER_OPEN[o.lang] ? [[l("진단을 신청할 때", "Ordering a report"), l("이메일, 서비스 주소와 이름, 적어 주신 상황과 질문", "Email, product address and name, the situations and questions you enter"), l("결제하지 않으면 30일", "30 days if you don't pay")] as [string, string, string]] : []),
+    [l("진단을 결제할 때", "Buying a report"), l("조사할 주소와 질문, AI에게서 받은 답과 리포트", "Site, questions, AI answers and the report"), l("1년. 요청하면 바로 지움", "1 year, or deleted on request")],
     [l("결제할 때", "Paying"), l("결제와 환불 기록. 카드번호는 받지 않아요", "Payment and refund records. Never card numbers"), l("5년(법으로 정함)", "5 years (required by law)")],
   ];
   const heads = [l("언제", "When"), l("무엇을", "What"), l("얼마나", "How long")];
@@ -159,8 +159,8 @@ function terms(o: Page) {
       { id: "four-h", h: l("먼저 볼 네 가지", "Four things first"), cls: "tight" },
       glance([
         ["site", false, l("내 서비스만 올려요", "List only your own tools"), l("만들었거나 대신 알릴 권한이 있어야 해요.", "You must have made the tool, or be allowed to represent it.")],
-        ["lock", false, l("조사 결과는 나만 봐요", "Reports are private"), l("리포트는 구매자에게만 보내요.", "We send reports to the buyer only.")],
-        ["info", true, l("AI 추천을 약속하지 않아요", "No promise of AI recommendations"), l("목록에 있다고 해서 안전하거나 잘 작동한다는 뜻은 아니에요.", "Being listed doesn't mean a tool works or is safe.")],
+        ["lock", false, l("진단 결과는 나만 봐요", "Reports are private"), l("리포트는 구매자에게만 보내요.", "We send reports to the buyer only.")],
+        ["info", true, l("AI 검색 노출을 약속하지 않아요", "No promise of AI visibility"), l("목록에 있다고 해서 안전하거나 잘 작동한다는 뜻은 아니에요.", "Being listed doesn't mean a tool works or is safe.")],
         ["bell", true, l("약관이 바뀌면 30일 전에 알려요", "30 days' notice of changes"), l("나에게 영향이 있는 변경을 이 페이지에 적어요.", "Changes that affect you are posted here.")],
       ]),
     )}
@@ -264,7 +264,7 @@ export function loginPageV2(o: Page & { next: string }) {
 <div class="acts center-acts"><a class="btn quiet small" href="${u("/privacy")}">${l("개인정보 처리방침", "Privacy policy")}</a><a class="btn quiet small" href="${u("/terms")}">${l("이용 약관", "Terms of use")}</a></div></section></div></div>
 <div class="wrap">${goGrid(l("로그인 없이 할 수 있어요", "No login needed"), [
     { href: u("/makers/check"), icon: "search", t: l("무료 점검하기", "Run the free check"), s: l("주소만 넣으면 AI가 내 페이지를 읽는지 10초 만에 확인해요", "Enter an address to see in 10 seconds whether AI can read your page") },
-    { href: u("/audit/sample"), icon: "report", t: l("샘플 리포트 보기", "See a sample report"), s: l("조사 결과가 어떤 모양인지 봐요", "What the result looks like") },
+    { href: u("/audit/sample"), icon: "report", t: l("샘플 리포트 보기", "See a sample report"), s: l("진단 결과가 어떻게 나오는지 봐요", "What the result looks like") },
     { href: u("/tools"), icon: "list", t: l("소프트웨어 찾기", "Find tools"), s: l("앱부터 MCP 서버까지 있어요", "From apps to MCP servers") },
   ])}</div>`;
   return v2page({ ...o, path: "/login", sheet: "tools", title: l("로그인 · MakerIndex", "Log in · MakerIndex"), description: l("GitHub로 로그인하고, 내가 올린 서비스를 관리해요.", "Log in with GitHub to manage your tools."), main, noindex: true });

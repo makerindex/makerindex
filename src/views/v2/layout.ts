@@ -69,6 +69,11 @@ d.addEventListener("click",function(e){var m=d.querySelector(".phone-menu[open]"
 if(b.dataset.copy||b.dataset.copytext)copy(b);else if(b.dataset.filter){filter(b.dataset.filter);say(b.dataset.toast)}else if(b.hasAttribute("data-print")){say(b.dataset.toast);print()}});
 d.addEventListener("keydown",function(e){var m=d.querySelector(".phone-menu[open]");if(e.key==="Escape"&&m){m.open=false;m.querySelector("summary").focus()}});
 var W=null;addEventListener("beforeprint",function(){if(W)return;var f=[].slice.call(d.querySelectorAll("main details")),a=F.filter(function(b){return b.getAttribute("aria-pressed")==="true"})[0];W={f:f.map(function(x){return[x,x.open]}),v:a?a.dataset.filter:"all"};f.forEach(function(x){x.open=true});if(F.length)filter("all")});
+var H=d.getElementById("say-home");if(H){var A=JSON.parse(H.dataset.answers),E=[].slice.call(d.querySelectorAll(".say")),V=E.map(function(b){return d.getElementById(b.getAttribute("aria-controls"))}),I=V.map(function(v){return v.innerHTML}),M=matchMedia("(max-width:900px)"),c=0,n=0,on=true;
+var put=function(){V.forEach(function(v,i){var o=on&&i===c;E[i].setAttribute("aria-expanded",String(o));v.hidden=!o;(o&&!M.matches?H:E[i].parentNode).appendChild(v)})};
+var draw=function(){var v=V[c],p=JSON.parse(v.dataset.at),x=p[n],a=A[x[0]],t=v.querySelector(".say-text"),m=d.createElement("mark"),g=v.querySelector(".say-top .tag"),z=v.querySelector(".say-page");v.querySelector(".say-top strong").textContent=a.ai;g.textContent=a.tag;g.classList.toggle("good",a.web);v.querySelector(".say-top small").textContent=a.by;if(a.ask)v.querySelector(".say-ask").textContent=a.ask;m.textContent=a.text.slice(x[1],x[2]);t.textContent="";t.append(a.text.slice(0,x[1]),m,a.text.slice(x[2]));if(z){z.querySelector("span").textContent=(n+1)+" / "+p.length;z.firstChild.disabled=!n;z.lastChild.disabled=n===p.length-1}t.scrollTop=Math.max(0,m.offsetTop-70)};
+d.addEventListener("click",function(e){var q=e.target.closest&&e.target.closest(".say,[data-step]");if(!q)return;if(q.dataset.step){n+=Number(q.dataset.step);draw();if(q.disabled)(q===q.parentNode.firstChild?q.parentNode.lastChild:q.parentNode.firstChild).focus();return}var i=E.indexOf(q),y=q.getBoundingClientRect().top;if(M.matches&&on&&i===c)on=false;else{on=true;if(i!==c)n=0;c=i}put();if(on)draw();scrollBy(0,q.getBoundingClientRect().top-y)});
+M.addEventListener("change",function(){on=true;put();draw()});addEventListener("beforeprint",function(){V.forEach(function(v,i){v.innerHTML=I[i];v.hidden=false;E[i].parentNode.appendChild(v)})});addEventListener("afterprint",function(){put();if(on)draw()});put();draw()}
 addEventListener("afterprint",function(){if(!W)return;W.f.forEach(function(x){x[0].open=x[1]});if(F.length)filter(W.v);W=null});
 var s=d.querySelector(".subnav [aria-current]");if(s)s.parentNode.scrollLeft=s.offsetLeft-s.parentNode.offsetLeft-60;
 d.addEventListener("submit",function(e){var b=e.target.querySelector("button[data-busy]");if(!b||e.defaultPrevented)return;if(b.dataset.idle){e.preventDefault();return}b.dataset.idle=b.innerHTML;b.setAttribute("aria-busy","true");b.textContent=b.dataset.busy});
@@ -103,7 +108,7 @@ export function v2header(lang: Lang, path: string, loggedIn = false): string {
   const l = pick(lang), u = urlFor(lang), on = navFor(path);
   const cur = (x: boolean) => (x ? ' aria-current="page"' : "");
   const top: [V2Nav, string, string][] = [
-    ["audit", "/audit", l("AI 추천 조사", "AI recommendation report")],
+    ["audit", "/audit", l("AI 검색 노출 진단", "AI visibility report")],
     ["sample", "/audit/sample", l("샘플 리포트", "Sample report")],
     ["pricing", "/pricing", l("요금", "Pricing")],
     ["research", "/research", l("연구", "Research")],
@@ -140,7 +145,7 @@ export function v2footer(lang: Lang, path: string, oneLang = false): string {
   const l = pick(lang), u = urlFor(lang), m = t(lang).footer;
   const other: Lang = lang === "ko" ? "en" : "ko";
   const cols: [string, [string, string][]][] = [
-    [l("조사", "Reports"), [["/makers/check", l("무료 점검", "Free check")], ["/makers/learned", l("AI가 내 서비스를 학습했을까요?", "Has AI learned about your product?")], ["/audit", l("AI 추천 조사", "AI recommendation report")], ["/audit/sample", l("샘플 리포트", "Sample report")], ["/audit/example", l("조사 결과 예시", "Example findings")], ["/pricing", l("요금", "Pricing")]]],
+    [l("점검과 진단", "Checks and reports"), [["/makers/check", l("무료 점검", "Free check")], ["/makers/learned", l("AI가 내 서비스를 학습했을까요?", "Has AI learned about your product?")], ["/audit", l("AI 검색 노출 진단", "AI visibility report")], ["/audit/sample", l("샘플 리포트", "Sample report")], ["/audit/example", l("진단 결과 예시", "Example findings")], ["/pricing", l("요금", "Pricing")]]],
     [l("소프트웨어", "Tools"), [["/tools", l("소프트웨어 찾기", "Find tools")], ["/collections", l("주제별 모음", "Collections")], ["/connect", l("내 AI에 연결", "Connect your AI")], ["/ranking", l("순위 정하는 법", "How ranking works")], ["/free-forever", l("영원히 무료인 것", "What stays free forever")]]],
     [l("내 서비스 알리기", "For makers"), [["/makers", l("서비스 올리기 안내", "Maker guide")], ["/submit", l("내 서비스 올리기", "List your tool")], ["/makers/launch", l("출시·홍보 안내", "Where to launch")], ["/docs/api", l("API 문서", "API docs")]]],
     ["MakerIndex", [["/about", l("운영자 소개", "About")], ["/research", l("연구", "Research")], [`mailto:${MAIL}`, l("문의", "Contact")], [PUBLIC_CODE_URL, l("공개 코드", "Source code")]]],
@@ -200,6 +205,7 @@ ${v2footer(o.lang, o.path, o.oneLang)}`;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b111c">
 ${raw(ICON_LINKS)}

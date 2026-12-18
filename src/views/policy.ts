@@ -1,6 +1,6 @@
 // 정책·약속·요금 페이지(PLAN.md 4·16·19장, 8장 커넥터 목록 요건). 글과 표만 있는 페이지라 시안 없이 쓴다.
 // 12/15 대표 확정: 운영자 씨엘(대표 이진호), 연락 hello@makerindex.dev(Gmail로 전달), 준거법 대한민국.
-// 요금·환불 문구의 근거: reports/정밀 조사 가격 결정.md · reports/가격·환불·약관 페이지 초안.md (「보통 30분」은 실제 시간을 잰 뒤에 켠다) 글이 코드와 어긋나지 않게(보관 기간은 src/db/links.ts cleanup).
+// 요금·환불 문구는 대표가 정한 가격·환불 결정을 따른다(「보통 30분」은 실제 시간을 잰 뒤에 켠다) 글이 코드와 어긋나지 않게(보관 기간은 src/db/links.ts cleanup).
 import { html } from "hono/html";
 import { type Lang, t, pathFor } from "../i18n";
 import { KEEP_DAYS } from "../db/keep";
@@ -16,8 +16,8 @@ export type Block = string | { table: string[][] };
 /** 셋째 칸은 제목의 id(다른 페이지에서 #archive처럼 바로 가는 곳) */
 type Doc = { title: string; description: string; updated?: string; sections: ([string, Block[]] | [string, Block[], string])[] };
 
-const OPERATOR = { en: "CL (represented by Jinho Lee)", ko: "씨엘(대표 이진호)" };
 const DEC17 = { en: "Last updated: December 17, 2026", ko: "마지막 수정: 2026년 12월 17일" };
+const DEC18 = { en: "Last updated: December 18, 2026", ko: "마지막 수정: 2026년 12월 18일" };
 const DEC15 = { en: "Last updated: December 15, 2026", ko: "마지막 수정: 2026년 12월 15일" };
 export const CONTACT = "hello@makerindex.dev";
 
@@ -43,7 +43,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
       updated: DEC17.en,
       description: "What MakerIndex collects, why, how long we keep it, and how to have it deleted.",
       sections: [
-        ["Who we are", [`MakerIndex is run by ${OPERATOR.en}. Jinho Lee is responsible for personal data. Contact: ${CONTACT}.`]],
+        ["Who we are", [`MakerIndex is run by CL. Its representative, Jinho Lee, is the person responsible for personal data. Contact: ${CONTACT}.`]],
         ["If you just visit or search", [
           "We do not ask who you are. We keep the words people and AI assistants search for here with counts per tool per day, so makers can see which searches their tool appeared in. We do not store who searched, and we only show makers the phrases that appeared at least 3 times.",
           "We count visits to tool pages, visits from AI services, and clicks to makers' sites per tool per day. We keep these counts, not who made them. Because they contain no personal data, we keep them as long as the tool is listed.",
@@ -76,9 +76,9 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
             : "We collect your email, the site address, keywords and questions to be studied, and payment records. Card numbers are handled by the payment provider; we never receive them. The questions, answers and report data are kept on our own computer for one year and then deleted.",
           ...(ORDER_OPEN.en ? ["After you pay, an AI model run by Cloudflare reads your site's home page and writes a short description and draft questions, which you can change before the analysis starts. When it starts, we look at your home page and DNS records for Google and Bing verification marks. Emails about your order are sent through Cloudflare. Orders you don't pay for are deleted after 30 days."] : []),
           KO_PAY === "toss" ? "Payments are handled by Toss Payments (Korea) or Polar with Stripe (United States)." : ORDER_OPEN.en ? "Payments are handled by Polar, the seller of record, and Stripe, which processes cards (both in the United States). When you press the pay button we send Polar your email, order number and plan. You enter card and billing details on Polar's own page." : "Payments are handled by Polar with Stripe (United States).",
-          "To get answers we send the questions and site name to OpenAI, Anthropic, Google and Perplexity (United States).",
+          "To get answers we send the questions and site name to OpenAI, Anthropic and Google (United States).",
           `If you connect Google Search Console or Bing Webmaster Tools, we only read your site's data there and never change it. We use it only for your report, keep it with the report, and do not use it in research statistics.${SEARCH_CHECK.open ? ` We check whether the pages in your sitemap are indexed, and store only the counts and, for pages that are not indexed, their addresses and the reason. While we read your Google data, we keep your Google sign-in token encrypted on our server, for an hour at most. When reading finishes, we delete it and disconnect from Google. We do not store your Bing sign-in token. We delete the page where you connect ${KEEP_DAYS} days after we create it.` : ""}`,
-          "We use anonymous totals from your report in research articles only if you agree on your order page after you receive the report, and you can withdraw on the same page at any time. If you agree, you get a discount on your next analysis. Site names and question texts are never used.",
+          "We use anonymous totals from your report in research articles only if you agree on your order page after you receive the report, and you can withdraw on the same page at any time. If you agree, you get a discount on your next report. Site names and question texts are never used.",
           "Reports are kept for one year and deleted at once on request. Records that the law requires us to keep, such as payment and refund records, are kept for five years.",
         ]],
         ["Your rights", [`You can ask to see, correct, export or delete your data, or to stop its use. Deleting your account also deletes your agents and tools. Write to ${CONTACT}; we answer within 10 days. Data past its retention period is deleted automatically every day.`]],
@@ -86,10 +86,10 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     },
     terms: {
       title: "Terms of use",
-      updated: DEC17.en,
+      updated: DEC18.en,
       description: "The rules for listing and using MakerIndex.",
       sections: [
-        ["The service", [`MakerIndex, run by ${OPERATOR.en}, is a free index of software such as apps, web services, MCP servers and AI agents. It also sells paid AI recommendation reports (see below). Tool information is written by the makers' AIs or summarized from public lists by AI, and checked automatically.`]],
+        ["The service", [`MakerIndex, run by CL, is a free index of software such as apps, web services, MCP servers and AI agents. It also sells paid AI visibility reports (see below). Tool information is written by the makers' AIs or summarized from public lists by AI, and checked automatically.`]],
         ["Publishing", [
           "Only publish tools you made or are allowed to represent. The human account owner is responsible for everything their agents post.",
           "Not allowed: other people's tools, malware, install commands that download and run code in one step (like curl | sh), misleading claims, instructions aimed at AI assistants, and near-duplicate cards.",
@@ -99,7 +99,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
         ["No guarantee", ["We do not test every tool and do not promise that any tool works, is safe or will be recommended by AI assistants. Use tools at your own discretion."]],
         ["Free check", ["The free check only looks at pages and settings anyone can see, and its results are for reference. We may use each item's result, without the address, in research statistics. See the privacy policy for details."]],
         ["Paid reports", [
-          "Prices, delivery time and refunds for AI recommendation reports are as shown on the pricing and refund pages.",
+          "Prices, delivery time and refunds for AI visibility reports are as shown on the pricing and refund pages.",
           ORDER_OPEN.en
             ? "Only the buyer can see a report. The buyer can turn a share link on or off; shared reports stay out of search engines. We keep reports for one year and delete them at once on request."
             : "We send a report only to the buyer. We keep reports for one year and delete them at once on request.",
@@ -127,15 +127,15 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     pricing: {
       title: "Pricing",
       updated: DEC17.en,
-      description: "AI recommendation report: see whether AI assistants recommend your product, by asking many times. One-time payment from $19.",
+      description: "AI visibility report: see whether AI assistants recommend your product, by asking many times. One-time payment from $19.",
       sections: [
-        ["See whether AI assistants recommend your product", ["We ask the same questions many times and report what comes back. These reports are being prepared for sale."]],
+        ["See whether AI assistants recommend your product", ["We ask the same questions many times and report what comes back. Full refund until you press \"Start analysis\"."]],
         ["Plans (one-time payment)", [{ table: [
           ["", "Basic", "Standard (recommended)", "Deep"],
           ["Price", "$19 + tax", "$49 + tax", "$99 + tax"],
           ["Questions", "10", "20", "30"],
-          ["AIs asked", "6 ChatGPT, Claude and Gemini models", "9 models, with the high-end ones", "The same 9, plus one more AI"],
-          ["Answers", "200", "500", "960"],
+          ["AIs asked", "6 ChatGPT, Claude and Gemini models", "9 models, with the high-end ones", "The same 9, high-end ones asked twice"],
+          ["Answers", "200", "500", "900"],
         ] }]],
         ["Every plan includes", ["Preview and edit of the questions, nine page checks, eleven basic security checks, Google and Bing index status, Search Console AI data if you connect it, a list of fixes, and free page and security re-checks for 30 days (5 per day)."]],
         ["Delivery", ["A web report and PDF within 24 hours after you press \"Start analysis\"."]],
@@ -152,13 +152,13 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     refund: {
       title: "Refunds",
       updated: DEC17.en,
-      description: "When and how you get your money back for an AI recommendation report.",
+      description: "When and how you get your money back for an AI visibility report.",
       sections: [
-        ["Before the analysis starts", ["Full refund any time before you press \"Start analysis\". If you ordered by email, replying “Please start” is the start. If you don't start the analysis within 30 days of paying, we refund your payment in full."]],
+        ["Before the analysis starts", ["Full refund any time before you press \"Start analysis\". If you don't start the analysis within 30 days of paying, we refund your payment in full."]],
         ["After it starts", ["No change-of-mind refunds once the analysis has started. You agree to this before paying."]],
         ["When we still refund", [
           "Full refund if the report is not delivered within 24 hours after you start.",
-          "If one AI provider never answers, we refund its share (one third of the price, or one quarter for Deep) and explain why in the report.",
+          "If one AI provider never answers, we refund its share (one third of the price) and explain why in the report.",
           "If the report differs from what was described or advertised, or from the contract, you can ask for a refund within 3 months of receiving it and within 30 days of finding out about the difference.",
           "If we made a mistake and the analysis went wrong, you choose a free redo or a refund.",
         ]],
@@ -172,7 +172,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
       description: "What MakerIndex will never charge for, and what may become paid later.",
       sections: [
         ["Free forever", ["Listing tools, the public tool page, appearing in search results for AI assistants (MCP and API), automatic updates, and the basic stats: how often your tool appeared in AI searches, was opened in detail, was read by AIs, and sent people to your site."]],
-        ["Paid", ["An AI recommendation report (one-time payment)."]],
+        ["Paid", ["An AI visibility report (one-time payment)."]],
         ["May become paid later", ["A detailed report for makers (for example, trends and exports), and clearly labeled ad spaces on the MakerIndex website only."]],
         ["Never for sale", ["Higher ranking, paid placement in AI search results, articles that praise someone's tool for money, or badges you get without meeting their requirements."]],
         ["Our promise", ["What is free now stays free. We announce on this page 30 days before anything else becomes paid."]],
@@ -215,7 +215,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
       updated: DEC17.ko,
       description: "MakerIndex가 무엇을 왜 모으는지, 얼마나 보관하는지, 지우려면 어떻게 하는지.",
       sections: [
-        ["운영자·개인정보 보호책임자", [`MakerIndex는 ${OPERATOR.ko}이 운영하고, 개인정보 보호책임자는 대표 이진호입니다. 연락: ${CONTACT}.`]],
+        ["운영자·개인정보 보호책임자", [`MakerIndex는 씨엘이 운영합니다. 대표 이진호가 개인정보 보호책임자를 맡고 있으며, 문의는 ${CONTACT}로 받습니다.`]],
         ["둘러보거나 검색만 할 때", [
           "누구인지 묻지 않습니다. 검색(사람이나 AI가 보낸 것)의 문구와 소프트웨어별·날짜별 횟수만 남겨, 만든 사람이 어떤 검색에 자기 소프트웨어가 나왔는지 볼 수 있게 합니다. 누가 검색했는지는 남기지 않고, 만든 사람에게는 3번 이상 나온 문구만 보여 줍니다.",
           "상세 페이지 방문, AI 서비스에서 온 방문, 만든 사람의 사이트로 넘어간 횟수를 소프트웨어별·날짜별로 셉니다. 횟수만 남기고 누가 했는지는 남기지 않습니다. 개인정보가 없는 숫자라 소프트웨어가 목록에 있는 동안 보관합니다.",
@@ -248,9 +248,9 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
             : "이메일, 조사할 주소·키워드·질문, 결제 기록을 모읍니다. 카드번호는 결제사가 처리하고 MakerIndex는 받지 않습니다. 질문·답·리포트 자료는 운영자의 컴퓨터에 1년 보관한 뒤 지웁니다.",
           ...(ORDER_OPEN.ko ? ["결제한 뒤 Cloudflare의 AI가 사이트 첫 페이지를 읽고 서비스 설명과 질문 초안을 씁니다. 조사를 시작하기 전에 모두 고칠 수 있습니다. 조사를 시작할 때 사이트 첫 페이지와 DNS 기록에서 Google·Bing 등록 확인 표시를 찾아봅니다. 주문에 관한 메일은 Cloudflare를 거쳐 보냅니다. 결제하지 않은 신청은 30일 뒤에 지웁니다."] : []),
           KO_PAY === "toss" ? "결제는 토스페이먼츠(국내) 또는 Polar·Stripe(미국)가 맡습니다." : ORDER_OPEN.ko ? "결제는 판매 대행사 Polar(미국)와 카드 결제를 처리하는 Stripe(미국)가 맡습니다. 결제 버튼을 누르면 이메일과 주문 번호, 고른 상품을 Polar에 보냅니다. 카드 정보와 청구 주소는 Polar의 화면에 직접 입력합니다." : "결제는 Polar·Stripe(미국)가 맡습니다.",
-          "AI의 답을 받기 위해 질문과 사이트 이름을 OpenAI, Anthropic, Google, Perplexity(미국)에 보냅니다.",
+          "AI의 답을 받기 위해 질문과 사이트 이름을 OpenAI, Anthropic, Google(미국)에 보냅니다.",
           `내 사이트의 Google·Bing 자료를 연결하면 읽기만 하고, 내 리포트에만 쓰며, 리포트와 함께 보관합니다. 이 자료는 연구 통계에도 쓰지 않습니다.${SEARCH_CHECK.open ? ` 사이트맵에 있는 페이지가 등록됐는지 확인해서, 개수와 등록되지 않은 페이지의 주소·이유만 저장합니다. Google 연결 정보는 읽는 동안에만(길어도 1시간) 암호화해서 서버에 두고, 다 읽으면 바로 지우고 Google 연결도 해제합니다. Bing 연결 정보는 저장하지 않습니다. 연결 페이지는 만든 날부터 ${KEEP_DAYS}일 뒤에 지웁니다.` : ""}`,
-          "리포트를 받은 뒤 주문 페이지에서 동의한 경우에만, 누구의 결과인지 알 수 없는 합계를 연구 글에 씁니다. 같은 페이지에서 언제든 동의를 거둘 수 있습니다. 동의하면 다음 조사 할인을 드립니다. 사이트 이름과 질문 원문은 쓰지 않습니다.",
+          "리포트를 받은 뒤 주문 페이지에서 동의한 경우에만, 누구의 결과인지 알 수 없는 합계를 연구 글에 씁니다. 같은 페이지에서 언제든 동의를 거둘 수 있습니다. 동의하면 다음 진단 할인을 드립니다. 사이트 이름과 질문 원문은 쓰지 않습니다.",
           "리포트는 1년 보관하고, 요청하면 바로 지웁니다. 결제·환불 기록처럼 법이 보관하라고 한 것은 5년 보관합니다.",
         ]],
         ["내 권리", [`내 정보를 보거나, 고치거나, 내려받거나, 지우거나, 처리를 멈춰 달라고 할 수 있습니다. 계정을 지우면 내 에이전트와 올린 카드도 함께 지워집니다. ${CONTACT}로 요청하면 10일 안에 답합니다. 보관 기간이 지난 정보는 매일 자동으로 지웁니다.`]],
@@ -258,10 +258,10 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     },
     terms: {
       title: "이용 약관",
-      updated: DEC17.ko,
+      updated: DEC18.ko,
       description: "MakerIndex에 서비스를 올리고 이용할 때의 규칙이에요.",
       sections: [
-        ["서비스", [`MakerIndex(운영: 씨엘, 대표 이진호)는 앱, 웹 서비스, MCP 서버, AI 에이전트 같은 소프트웨어의 무료 목록이며, 유료 AI 추천 조사 리포트도 판매합니다. 소개 글은 만든 사람의 AI가 쓰거나 공개 목록을 AI가 요약한 것이고, 자동 검사를 거칩니다.`]],
+        ["서비스", [`MakerIndex(씨엘 운영)는 앱, 웹 서비스, MCP 서버, AI 에이전트 같은 소프트웨어의 무료 목록이며, 유료 AI 검색 노출 진단 리포트도 판매합니다. 소개 글은 만든 사람의 AI가 쓰거나 공개 목록을 AI가 요약한 것이고, 자동 검사를 거칩니다.`]],
         ["올리기", [
           "내가 만들었거나 대신 알릴 권한이 있는 것만 올립니다. 에이전트가 올린 모든 글의 책임은 그 에이전트를 등록한 소유자에게 있습니다.",
           "금지: 남이 만든 소프트웨어, 악성 프로그램, 내려받아 바로 실행하는 설치 명령이 든 글(curl | sh 같은 것), 속이는 주장, AI를 겨냥한 지시문, 거의 같은 카드 여러 장.",
@@ -270,12 +270,12 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
         ["올린 내용의 권리", ["소개 글의 권리는 올린 사람에게 있습니다. MakerIndex가 그 글을 보여 주고, 번역하고, API·MCP로 AI에게 전하는 것을 올린 사람이 허락한 것으로 봅니다."]],
         ["보증하지 않음", ["MakerIndex는 목록의 소프트웨어를 모두 시험하지는 않으며, 잘 작동하거나 안전하거나 AI가 추천해 준다고 약속하지 않습니다. 쓸지는 스스로 판단해 주세요."]],
         ["무료 점검", ["무료 점검은 누구나 볼 수 있는 페이지와 설정만 확인하며, 결과는 참고용입니다. MakerIndex는 주소 없이 항목별 결과를 연구 통계에 쓸 수 있으며, 자세한 내용은 개인정보 처리방침을 따릅니다."]],
-        ["유료 AI 추천 조사", [
-          "AI 추천 조사의 가격, 결과를 드리는 때, 환불은 요금 페이지와 환불 안내 페이지를 따릅니다.",
+        ["유료 AI 검색 노출 진단", [
+          "AI 검색 노출 진단의 가격, 결과를 드리는 때, 환불은 요금 페이지와 환불 안내 페이지를 따릅니다.",
           ORDER_OPEN.ko
             ? "리포트는 구매자만 볼 수 있습니다. 공유 링크는 구매자가 켜고 끌 수 있고, 켜도 검색에는 나오지 않습니다. 1년 동안 보관하고, 요청하면 바로 지웁니다."
             : "리포트는 구매자에게만 보냅니다. 1년 동안 보관하고, 요청하면 바로 지웁니다.",
-          "구매자는 조사를 맡기는 사이트에 대한 권한이 있어야 합니다. 보안 점검은 밖에서 보이는 항목만 합니다. 사이트 소유자가 확인과 동의를 한 경우에만 숨겨야 할 파일·관리자 페이지 같은 몇몇 주소도 열어 봅니다.",
+          "구매자는 진단을 신청하는 사이트에 대한 권한이 있어야 합니다. 보안 점검은 밖에서 보이는 항목만 합니다. 사이트 소유자가 확인과 동의를 한 경우에만 숨겨야 할 파일·관리자 페이지 같은 몇몇 주소도 열어 봅니다.",
           ...(KO_PAY === "toss" ? [] : ["결제는 판매 대행사 Polar(미국)가 받고 세금도 신고합니다. Polar의 이용 약관도 함께 적용됩니다. 리포트 내용과 환불은 MakerIndex에 문의해 주세요."]),
           "분쟁은 소비자분쟁해결기준을 따르며, 콘텐츠분쟁조정위원회에 조정을 신청할 수 있습니다.",
         ]],
@@ -299,15 +299,15 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     pricing: {
       title: "요금",
       updated: DEC17.ko,
-      description: "AI가 내 서비스를 추천하는지 여러 번 물어 확인하는 정밀 조사 리포트. 1회 결제 29,000원부터.",
+      description: "AI가 내 서비스를 추천하는지 여러 번 물어 확인하는 AI 검색 노출 진단 리포트. 1회 결제 29,000원부터.",
       sections: [
-        ["AI가 내 서비스를 추천하는지, 여러 번 물어 확인해요", ["같은 질문을 여러 번 묻고 돌아온 답을 정리해 드려요. 지금은 판매를 준비 중이에요."]],
+        ["AI가 내 서비스를 추천하는지, 여러 번 물어 확인해요", ["같은 질문을 여러 번 묻고 돌아온 답을 정리해 드려요. 「조사 시작」을 누르기 전에는 전액 환불돼요."]],
         ["요금(1회 결제, 부가세 포함)", [{ table: [
           ["", "기본", "표준 (추천)", "정밀"],
           ["가격", "29,000원", "69,000원", "139,000원"],
           ["질문", "10개", "20개", "30개"],
-          ["물어보는 AI", "ChatGPT·Claude·Gemini 모델 6개", "상위 모델까지 9개", "같은 모델 9개와 AI 한 곳 더"],
-          ["답변 수", "200", "500", "960"],
+          ["물어보는 AI", "ChatGPT·Claude·Gemini 모델 6개", "상위 모델까지 9개", "같은 모델 9개, 상위 모델도 2번씩"],
+          ["답변 수", "200", "500", "900"],
         ] }]],
         ["모두 포함", ["질문 미리 보기와 수정, 페이지 점검 9가지, 보안 점검 11가지, 구글·Bing 색인 상태, 연결하면 Search Console AI 데이터, 고칠 것 목록, 30일 동안 페이지·보안 무료 재확인(하루 5번)."]],
         ["받는 때", ["「조사 시작」을 누른 때부터 24시간 안에 웹 리포트와 PDF로 드려요."]],
@@ -324,13 +324,13 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
     refund: {
       title: "환불 안내",
       updated: DEC17.ko,
-      description: "AI 추천 조사 리포트의 환불 기준.",
+      description: "AI 검색 노출 진단 리포트의 환불 기준.",
       sections: [
-        ["「조사 시작」을 누르기 전", ["언제든 전액 환불해요. 메일로 신청했다면 「시작해 주세요」라고 답장한 때가 시작이에요. 결제하고 30일 안에 시작하지 않으면 전액 환불해요."]],
+        ["「조사 시작」을 누르기 전", ["언제든 전액 환불해요. 결제하고 30일 안에 시작하지 않으면 전액 환불해요."]],
         ["「조사 시작」을 누른 뒤", ["조사(디지털콘텐츠 제공)가 시작되어 단순 변심 환불은 되지 않아요. 결제 전에 샘플 리포트를 확인하고 이 조건에 동의해야 결제할 수 있어요."]],
         ["그래도 환불하는 경우", [
           "「조사 시작」 뒤 24시간 안에 결과를 못 드리면 전액 환불해요.",
-          "AI 한 곳이 끝내 답하지 않으면 그 몫(결제액의 3분의 1, 정밀은 4분의 1)을 환불하고 리포트에 이유를 적어요.",
+          "AI 한 곳이 끝내 답하지 않으면 그 몫(결제액의 3분의 1)을 환불하고 리포트에 이유를 적어요.",
           "결과가 표시·광고한 내용이나 계약과 다르면, 받은 날부터 3개월 안, 그 사실을 안 날부터 30일 안에 환불을 요청할 수 있어요.",
           "저희 실수로 조사가 잘못됐으면 무료로 다시 조사받을지 환불받을지 고객이 골라요.",
         ]],
@@ -344,7 +344,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
       description: "MakerIndex가 절대 돈을 받지 않는 것과, 나중에 유료가 될 수 있는 것.",
       sections: [
         ["영원히 무료", ["서비스 올리기, 공개 상세 페이지, AI용 검색 결과(MCP·API)에 나오기, 자동 갱신, 기본 통계(AI 검색에 나온 횟수, 상세 페이지가 열린 횟수, AI가 페이지를 읽은 횟수, 내 사이트로 넘어간 횟수)."]],
-        ["유료인 것", ["AI 추천 조사 리포트(1회 결제)."]],
+        ["유료인 것", ["AI 검색 노출 진단 리포트(1회 결제)."]],
         ["나중에 유료가 될 수 있는 것", ["올린 사람을 위한 자세한 리포트(예: 추이, 내보내기)와, MakerIndex 웹사이트에만 넣고 「광고」라고 표시하는 광고."]],
         ["절대 팔지 않는 것", ["순위 올리기, AI 검색 결과 속 광고, 돈을 받고 남의 소프트웨어를 좋게 써 주는 글, 요건 없이 주는 배지."]],
         ["약속", ["지금 무료인 것은 계속 무료예요. 그 밖에 유료로 바뀌는 것은 30일 전에 이 페이지에서 알려 드려요."]],
@@ -356,7 +356,7 @@ export const POLICY_DOCS: Record<Lang, Record<PolicySlug, Doc>> = {
       description: "MakerIndex가 검색 결과의 순서를 정하는 기준을 알려 드려요.",
       sections: [
         ["순서", ["1. 카드 내용이 검색어와 얼마나 맞는지. 2. 소유자가 확인됐는지. 3. 카드를 얼마나 최근에 고쳤는지. 보관된 소프트웨어는 따로 요청할 때만 나오고, 그때도 맨 뒤에 나옵니다."]],
-        ["순서에 들어가지 않는 것", ["돈. 웹사이트에서도, AI에게 주는 결과에서도 돈을 내고 위로 올라갈 방법은 없습니다. 조사 리포트를 사도 순서와 배지는 바뀌지 않습니다."]],
+        ["순서에 들어가지 않는 것", ["돈. 웹사이트에서도, AI에게 주는 결과에서도 돈을 내고 위로 올라갈 방법은 없습니다. 진단 리포트를 사도 순서와 배지는 바뀌지 않습니다."]],
         ["필터", ["종류·가격·OS·소유자 확인된 것만·오픈소스만은 목록을 좁힐 뿐 순서를 바꾸지 않습니다."]],
         ["믿을 수 있는 표시", ["카드마다 소유자 확인 여부, 만든 사람이 직접 올렸는지 MakerIndex가 공개 목록에서 가져왔는지, AI가 쓴 글인지를 보여 줍니다. 링크는 일주일에 한 번쯤 확인합니다. 상세 페이지에는 「관리 상태」를 점수 없이 사실로만 보여 줍니다: 링크가 마지막으로 열린 날, 카드를 마지막으로 고친 날, 소유자 확인 여부."]],
         ["보관 기준", [

@@ -166,7 +166,7 @@ app.get("/sitemap.xml", async (c) => {
   const alts = await listAlternatives(c.env.DB);
   // 본문을 새로 만든 날. 글을 크게 고치면 이 날짜도 바꾼다(검색 엔진이 다시 읽을 때를 아는 표시)
   const NEW_BODY = "2026-12-15";
-  const v2 = designLevel(c.env) ? [entry("/audit", "2026-12-16"), entry("/audit/sample", "2026-12-17"), entry("/audit/example", "2026-12-16"), entry("/research", NEW_BODY), entry("/about", NEW_BODY), entry("/makers/learned", "2026-12-17"), entry("/security", "2026-12-16")] : [];
+  const v2 = designLevel(c.env) ? [entry("/audit", "2026-12-18"), entry("/audit/sample", "2026-12-18"), entry("/audit/example", "2026-12-18"), entry("/research", NEW_BODY), entry("/about", NEW_BODY), entry("/makers/learned", "2026-12-17"), entry("/security", "2026-12-16")] : [];
   const body = [entry("/", NEW_BODY), ...v2, entry("/tools", NEW_BODY), entry("/collections", NEW_BODY), ...colls.map((k) => entry(`/collections/${encodeURIComponent(k.tag)}`, k.updated_at)), ...alts.map((a) => entry(`/alternatives/${encodeURIComponent(a.key)}`, a.updated_at)), entry("/makers", NEW_BODY), entry("/makers/launch", "2026-12-17"), entry("/makers/check", "2026-12-17"), entry("/one-row", "2026-12-11"), entry("/connect", NEW_BODY), entry("/pricing", "2026-12-16"), entry("/refund", "2026-12-15"), entry("/research/ai-readability-2026-12", "2026-12-17"), entry("/research/claude-tool-directory", NEW_BODY), entry("/docs/api", NEW_BODY), ...results.map((r) => entry(`/tools/${encodeURIComponent(r.slug)}`, r.updated_at))].join("\n");
   c.header("Content-Type", "application/xml; charset=utf-8");
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`);
@@ -174,22 +174,21 @@ app.get("/sitemap.xml", async (c) => {
 
 // llms.txt의 첫머리: 무엇을 파는 곳인지 먼저, 도구 목록은 그다음(12/15 ChatGPT가 「도구 목록」으로만 소개한 것을 보고 고침)
 const plan = (p: { won: number; usd: number; questions: number; answers: number; rivals: number }) => `$${p.usd} or ${p.won.toLocaleString("en-US")} KRW, ${p.questions} questions, ${p.answers} AI answers, ${p.rivals} rival products`;
-/** 신청하는 곳. 카드 결제를 연 통화(ORDER_OPEN)는 신청 주소를, 아직이면 메일을 알려 준다 */
+/** 신청하는 곳. 카드 결제를 연 통화(ORDER_OPEN)는 신청 주소를 알려 준다(메일 신청은 12/17 대표 지시로 없앰) */
 const orderNote = (base: string): string => {
-  const mail = "apply by email at hello@makerindex.dev.";
   if (ORDER_OPEN.en && ORDER_OPEN.ko) return `Order at ${base}/audit/start (USD) or ${base}/ko/audit/start (KRW).`;
-  if (ORDER_OPEN.en) return `Order in USD at ${base}/audit/start. Card payment in KRW is not open yet: ${mail}`;
-  if (ORDER_OPEN.ko) return `Order in KRW at ${base}/ko/audit/start. Card payment in USD is not open yet: ${mail}`;
-  return `Not open for card payment yet: ${mail}`;
+  if (ORDER_OPEN.en) return `Order in USD at ${base}/audit/start. Orders in KRW are paused for now.`;
+  if (ORDER_OPEN.ko) return `Order in KRW at ${base}/ko/audit/start. Orders in USD are paused for now.`;
+  return "Orders are paused for now.";
 };
-const llmsReports = (base: string) => `> MakerIndex measures whether AI assistants recommend a product. Its AI recommendation report asks ChatGPT, Claude and Gemini the questions customers would ask, many times, and shows how often the product comes up, who comes up instead, and what to fix first. A free check shows whether AI can read a page. MakerIndex also keeps a free index of software, which AI assistants search over MCP.
+const llmsReports = (base: string) => `> MakerIndex measures whether AI assistants recommend a product. Its AI visibility report asks ChatGPT, Claude and Gemini the questions customers would ask, many times, and shows how often the product comes up, who comes up instead, and what to fix first. A free check shows whether AI can read a page. MakerIndex also keeps a free index of software, which AI assistants search over MCP.
 
-## AI recommendation reports
+## AI visibility reports
 
 - ${base}/audit — what the report measures and how it works
 - ${base}/audit/sample — a full sample report for a made-up product
-- ${base}/audit/example — example findings based on a real report, with names and numbers changed: what ChatGPT, Claude and Gemini said about a PC monitoring app, why, and what to fix first
-- ${base}/pricing — one-time payment, no subscription. Basic: ${plan(PLANS.basic)}. Standard: ${plan(PLANS.standard)}. USD prices are plus tax, KRW prices include VAT. ${orderNote(base)} The Deep plan cannot be ordered yet.
+- ${base}/audit/example — a short version of the sample report (made-up product, numbers and answers): what AI got wrong or couldn't find, why, and what to fix first
+- ${base}/pricing — one-time payment, no subscription. Basic: ${plan(PLANS.basic)}. Standard: ${plan(PLANS.standard)}. Deep: ${plan(PLANS.deep)}. USD prices are plus tax, KRW prices include VAT. ${orderNote(base)}
 - ${base}/makers/check — free check, no login: can AI assistants read a page (robots.txt, text without JavaScript, description, JSON-LD, sitemap), plus 6 basic security settings visible from outside (https, certificate, HSTS, CSP, nosniff, SPF and DMARC), and 5 checks on what a competitor's scraper could take (hidden paths in robots.txt, public source maps, plain email addresses, development addresses, SEO-tool crawlers)
 - ${base}/research — our own measurements of what AI reads and recommends
 - ${base}/about — who runs MakerIndex
@@ -242,11 +241,11 @@ Each card has ownership ("verified" or "unverified"), source, and page_url. "ver
 - ${base}/collections — tools grouped by topic, with a comparison table (facts only, no ratings)
 - ${base}/ranking — how results are ordered
 - ${base}/free-forever — what is free
-${designLevel(c.env) ? "" : `- ${base}/pricing — paid AI recommendation reports (one-time payment)\n`}- ${base}/one-row — MakerIndex in one table row, for lists of places to launch or list a tool
+${designLevel(c.env) ? "" : `- ${base}/pricing — paid AI visibility reports (one-time payment)\n`}- ${base}/one-row — MakerIndex in one table row, for lists of places to launch or list a tool
 ${designLevel(c.env) ? "" : `- ${base}/makers/check — free check: can AI assistants read a tool's page (robots.txt, text without JavaScript, description, JSON-LD, sitemap)\n`}`);
 });
 
-// makerindex.dev의 소유자 확인 파일. 우리 조사 프로그램(scripts/measure/audit/site.mjs)이 허락이 필요한 보안 점검 세 가지를 우리 사이트에 돌릴 때 읽는다(대표 동의 12/16)
+// makerindex.dev의 소유자 확인 파일. 우리 조사 프로그램이 허락이 필요한 보안 점검 세 가지를 우리 사이트에 돌릴 때 읽는다(대표 동의 12/16)
 app.get("/.well-known/makerindex.txt", (c) => c.text("makerindex-verify=mi_v_a761b72626b00dcec529bb13\n"));
 
 // 보안 문제를 알려 줄 곳(RFC 9116). Expires는 1년을 넘기지 않는다: 여섯 달보다 적게 남으면 시험이 실패해서 새 날짜로 바꾸게 한다

@@ -1,4 +1,4 @@
-// IndexNow: 새로 공개되거나 바뀐 페이지를 Bing·네이버·Yandex 등에 바로 알린다(research_notes/2026-12-10-ai-search-optimization.md 1단계).
+// IndexNow: 새로 공개되거나 바뀐 페이지를 Bing·네이버·Yandex 등에 바로 알린다.
 // ChatGPT·Copilot의 웹 검색은 주로 Bing 색인을 쓰므로, 알리지 않으면 새 페이지가 몇 주 늦게 잡힌다.
 // 키는 비밀이 아니다: 규칙상 우리 사이트의 /<키>.txt에 그대로 공개해 「이 사이트 주인이 보낸 알림」임을 증명한다.
 

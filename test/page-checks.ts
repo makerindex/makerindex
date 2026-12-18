@@ -1,4 +1,5 @@
 // 새 디자인 페이지에 함께 쓰는 검사: 제목·id·이름표, 남은 한국어, 스크립트, 링크
+import { existsSync } from "node:fs";
 import { expect } from "vitest";
 
 export const ko = (p: string) => (p.startsWith("/?") || p === "/" ? p.replace("/", "/ko") : `/ko${p}`);
@@ -43,6 +44,8 @@ export async function checkLinks(pages: Map<string, string>, fetchApp: (path: st
       const href = m[1]!.replace(/&amp;/g, "&");
       if (/^(https?:|mailto:|cursor:|vscode:)/.test(href) || href.startsWith("#i-") || href.includes("/static/") || /^\/(favicon|apple-touch-icon|auth\/|go\/|api\/|report$)/.test(href)) continue;
       const [path = "", hash] = href.split("#");
+      // public 폴더의 파일은 Cloudflare가 바로 내보내서 앱에는 없다
+      if (path.startsWith("/sample/")) { expect(existsSync(`public${path}`), `${p} → ${href}`).toBe(true); continue; }
       const body = path === "" ? h : await open(path);
       // 로그인이 필요한 곳은 다른 곳으로 보낸다
       if (/\/(dashboard|submit|claim)/.test(path)) {

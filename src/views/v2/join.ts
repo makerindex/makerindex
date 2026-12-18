@@ -9,7 +9,9 @@ import { MAKERS_TEXT } from "../makers";
 import { CLAUDE_LISTING_URL } from "../parts";
 import { RESEARCH_PATH } from "../research";
 import { esc, ico, pick, urlFor, v2page } from "./layout";
+import { pointName } from "./name-point";
 import { codeBox, copyBtn, crumbs, goGrid, note, overview, section, sym, tag } from "./parts";
+import { SAMPLE_NAME } from "./sample-main";
 
 type Page = { lang: Lang; baseUrl: string; loggedIn?: boolean };
 const setup = (o: Page) => ({ l: pick(o.lang), u: urlFor(o.lang) });
@@ -106,7 +108,7 @@ export function submitPageV2(o: Page & { signedIn: boolean; who: string; repo: s
   const main = overview(
     `<h1>${l("주소 한 줄이면<br><em>내 서비스가 올라가요</em>", "One address<br><em>lists your tool</em>")}</h1><p class="lead">${l("사이트나 GitHub 저장소 주소를 넣으면 MakerIndex AI가 소개 초안을 써요. 고쳐서 공개하면 끝이에요. 올리기는 계속 무료예요.", "Enter your site or GitHub repository and our AI writes a draft card. Fix it and publish. Listing stays free.")}</p>${door}
 <div class="under-form"><span>${ico("check")}${o.signedIn ? l(`${esc(o.who)} 로그인됨`, `Logged in as ${esc(o.who)}`) : l("GitHub 로그인이 필요해요", "Needs a GitHub login")}</span><span>${ico("edit")}${l("초안은 고칠 수 있어요", "You can edit the draft")}</span><span>${ico("lock")}${l("저장소 접근 권한은 요청하지 않아요", "We don't ask for repository access")}</span></div>`,
-    `<figure class="panel chat" aria-labelledby="card-t"><figcaption id="card-t">${l("MakerIndex AI가 이런 카드를 써 드려요", "Our AI writes a card like this")} <span class="example">${l("예시", "Example")}</span></figcaption><div class="bub ai"><b class="card-name">${l("두레셈", "Duresem")}</b><p class="soft">${l("동호회 회비를 표로 관리하고, 안 낸 사람에게 알려요.", "Keeps club fees in a table and reminds people who haven't paid.")}</p><div class="marks">${tag(l("웹 서비스", "Web app"))}${tag(l("일부 유료", "Free and paid"))}${tag(l("한국어", "Korean"))}</div></div><p class="mini">${l("카드는 영어로 저장돼요. 검색한 사람의 AI가 그 사람의 언어로 옮겨서 알려 줘요.", "Cards are stored in English; each person's AI explains them in their own language.")}</p></figure>`,
+    `<figure class="panel chat" aria-labelledby="card-t"><figcaption id="card-t">${l("MakerIndex AI가 이런 카드를 써 드려요", "Our AI writes a card like this")} <span class="example">${l("예시", "Example")}</span></figcaption><div class="bub ai"><b class="card-name">DuesNote</b><p class="soft">${l("동호회 회비를 표로 관리하고, 안 낸 사람에게 알려요.", "Keeps club fees in a table and reminds people who haven't paid.")}</p><div class="marks">${tag(l("웹 서비스", "Web app"))}${tag(l("일부 유료", "Free and paid"))}${tag(l("한국어", "Korean"))}</div></div><p class="mini">${l("카드는 영어로 저장돼요. 검색한 사람의 AI가 그 사람의 언어로 옮겨서 알려 줘요.", "Cards are stored in English; each person's AI explains them in their own language.")}</p></figure>`,
   ) + `<div class="wrap">${section(
     { id: "why-h", h: l("내 서비스를 올려 두면<br>AI가 검색해서 소개할 수 있어요", "Give AI one more way<br>to find your product"), cls: "tight" },
     `<div class="cards"><article class="card">${sym("search")}<h3>${l("AI가 검색하는 목록에 들어가요", "You're on a list AI searches")}</h3><p>${l("MakerIndex를 연결한 AI가 이 목록에서 소프트웨어를 검색해요. 올려 두면 내 서비스도 답에 나올 수 있어요.", "AI assistants connected to MakerIndex can search this list when someone needs software. Once you're listed, your product may come up too.")}</p></article><article class="card">${sym("chat")}<h3>${l("AI가 내 서비스를 더 쉽게 이해해요", "Easier for AI to understand")}</h3><p>${l("카드에 하는 일, 쓰는 사람, 가격을 항목별로 정리해 둬요. AI가 짐작하지 않고 적힌 내용을 보고 소개할 수 있어요.", "What it does, who it's for and what it costs are set out field by field, so AI can go by facts instead of guessing.")}</p></article><article class="card">${sym("globe")}<h3>${l("내 서비스 소개 페이지가 생겨요", "You get a page for your product")}</h3><p>${l("MakerIndex에 하는 일, 가격, 사이트 링크를 담은 페이지가 만들어져요. 누구나 볼 수 있고, 등록비나 월 이용료는 없어요.", "It shows what your product does, what it costs and a link to your site. Anyone can open it, and there's no listing or monthly fee.")}</p></article></div><p class="mini list-note">${l("추천이나 순위를 약속하지는 않아요. 돈을 내도 목록의 순서는 바뀌지 않아요.", "We don't promise recommendations or a ranking, and paying never changes the order.")}</p>`,
@@ -143,7 +145,7 @@ ${goGrid(l("올리기 전후에 볼 것", "Before and after listing"), [
     sheet: "tools",
     title: l("주소 한 줄로 내 서비스 올리기 · MakerIndex", "Publish your tool with one address · MakerIndex"),
     description: l("사이트 주소나 GitHub 저장소 주소를 넣으면 AI가 카드 초안을 써요. 고쳐서 공개하면 끝이에요. 내 개인 저장소라면 「저장소 확인됨」이 바로 붙어요.", "Paste your site's address or its GitHub repository. AI writes a card draft; you fix it and publish. A repository on your own GitHub account shows “Repository verified” right there."),
-    main,
+    main: pointName(main, SAMPLE_NAME),
   });
 }
 
@@ -156,9 +158,9 @@ export function makersPageV2(o: Page) {
   const SAY = c.say.slice(1, -1);
   const docsAgents = `${o.baseUrl}${u("/docs/agents")}`;
   const main = overview(
-    `<h1>${l("내 서비스를<br><em>AI와 사람에게 알리세요</em>", "Get what you made<br><em>seen by AI and people</em>")}</h1><p class="lead">${l("1인 개발자부터 스타트업, 기업까지 누구나 올릴 수 있어요. 점검, 등록, 조사 가운데 필요한 것부터 시작하세요.", "Anyone can list a tool, from solo developers to startups and large companies. Check your page, list your tool, or find out whether AI recommends it. Start with what you need.")}</p>`,
+    `<h1>${l("내 서비스를<br><em>AI와 사람에게 알리세요</em>", "Get what you made<br><em>seen by AI and people</em>")}</h1><p class="lead">${l("1인 개발자부터 스타트업, 기업까지 누구나 올릴 수 있어요. 점검, 등록, 진단 가운데 필요한 것부터 시작하세요.", "Anyone can list a tool, from solo developers to startups and large companies. Check your page, list your tool, or find out whether AI recommends it. Start with what you need.")}</p>`,
     "",
-  ) + `<div class="wrap"><ol class="way3 first-way"><li><span class="n">1</span><h2>${l("내 페이지 점검하기", "Check your page")}</h2><p>${l("AI가 내 페이지 글을 읽을 수 있는지 10초 만에 확인해 드려요. 무료예요.", "See in 10 seconds whether AI can read it. Free.")}</p>${go(u("/makers/check"), l("무료 점검하기", "Run the free check"), "primary")}</li><li><span class="n">2</span><h2>${l("내 서비스 올리기", "List your tool")}</h2><p>${l("AI와 사람이 소프트웨어를 찾는 목록에 주소 한 줄로 올려요. 무료예요.", "One address puts it in a directory AI and people search. Free.")}</p>${go(u("/submit"), l("내 서비스 올리기", "List your tool"))}</li><li><span class="n">3</span><h2>${l("AI가 추천하는지 조사하기", "Measure AI recommendations")}</h2><p>${l(`MakerIndex가 AI에게 여러 번 물어 내 서비스가 나오는지 보고, 고칠 것을 알려 드려요. ${P.basic}부터예요.`, `We ask AI many times, see whether your tool comes up, and tell you what to fix. From ${P.basic}.`)}</p>${go(u("/audit"), l("AI 추천 조사 보기", "See the report"))}</li></ol>
+  ) + `<div class="wrap"><ol class="way3 first-way"><li><span class="n">1</span><h2>${l("내 페이지 점검하기", "Check your page")}</h2><p>${l("AI가 내 페이지 글을 읽을 수 있는지 10초 만에 확인해 드려요. 무료예요.", "See in 10 seconds whether AI can read it. Free.")}</p>${go(u("/makers/check"), l("무료 점검하기", "Run the free check"), "primary")}</li><li><span class="n">2</span><h2>${l("내 서비스 올리기", "List your tool")}</h2><p>${l("AI와 사람이 소프트웨어를 찾는 목록에 주소 한 줄로 올려요. 무료예요.", "One address puts it in a directory AI and people search. Free.")}</p>${go(u("/submit"), l("내 서비스 올리기", "List your tool"))}</li><li><span class="n">3</span><h2>${l("AI가 추천하는지 진단받기", "See whether AI recommends you")}</h2><p>${l(`MakerIndex가 AI에게 여러 번 물어 내 서비스가 나오는지 보고, 고칠 것을 알려 드려요. ${P.basic}부터예요.`, `We ask AI many times, see whether your tool comes up, and tell you what to fix. From ${P.basic}.`)}</p>${go(u("/audit"), l("AI 검색 노출 진단 알아보기", "About the AI visibility report"))}</li></ol>
 ${section(
     { id: "how-h", anchor: "how", num: "01", kicker: l("내 AI에게 맡기기", "Let your AI do it"), h: l("올리기는 내 AI에게 맡겨도 돼요", "Your AI can list your tool for you"), p: l("Claude Code나 Codex처럼 저장소를 읽는 코딩 AI를 쓴다면 이 방법이 편해요.", "Handy if you use a coding AI that reads your repository, such as Claude Code or Codex.") },
     `<div class="summary-layout even"><div class="panel pad">${steps([
@@ -188,7 +190,7 @@ ${goGrid(l("더 알아보기", "Learn more"), [
     path: "/makers",
     sheet: "tools",
     title: l("서비스 올리기 안내: 점검하고, 올리고, 알리기 · MakerIndex", "For makers: check, list and launch · MakerIndex"),
-    description: l("내 페이지를 AI가 읽는지 무료로 점검하고, 주소 한 줄로 목록에 올리고, AI가 추천하는지 조사하는 방법을 모았어요.", "Check for free whether AI can read your page, list your tool with one address, and measure whether AI recommends it."),
+    description: l("내 페이지를 AI가 읽는지 무료로 점검하고, 주소 한 줄로 목록에 올리고, AI가 추천하는지 진단받는 방법을 모았어요.", "Check for free whether AI can read your page, list your tool with one address, and find out whether AI recommends it."),
     main,
   });
 }

@@ -257,6 +257,7 @@ details > summary:hover{color:var(--mint)}
 .future-price small{font:600 16px/1.4 var(--font)}
 .future-info{color:var(--soft);font-size:16px}
 .future-info p + p{margin-top:5px;font-size:15px;color:var(--muted)}
+.future-info .btn{margin-top:12px}
 .included{margin-top:35px}
 .included h3{font-size:23px}
 .included ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:15px}

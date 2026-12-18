@@ -1,8 +1,16 @@
 import { getPlatformProxy } from "wrangler";
 import type { Env } from "../src/env";
 import app from "../src/index";
+import { ORDER_OPEN } from "../src/lib/plans";
 
 export const BASE = "https://makerindex.test";
+
+/** 신청을 연 언어(ORDER_OPEN)가 있으면 신청 화면도 켜는 설정. 화면 링크가 /audit/start로 가므로 페이지 시험에서 함께 쓴다.
+ *  실제 배포처럼 결제 값과 사람 확인 키가 모두 있어야 켜진다(src/db/orders.ts ordersReady) */
+export function orderVars(): Partial<Env> {
+  const open = (["ko", "en"] as const).filter((x) => ORDER_OPEN[x]).join(",");
+  return open ? { ORDERS: open, POLAR_ACCESS_TOKEN: "x", POLAR_WEBHOOK_SECRET: "x", POLAR_PRODUCT_BASIC: "x", POLAR_PRODUCT_STANDARD: "x", POLAR_PRODUCT_DEEP: "x", TURNSTILE_SITE_KEY: "x", TURNSTILE_SECRET_KEY: "x" } : {};
+}
 
 // TEST_DESIGN=2로 돌리면 기존 시험 전체를 새 디자인 2단계에서 돌려 볼 수 있다(빠진 글·기능 찾기용)
 export async function startApp(vars: Partial<Env> = {}) {

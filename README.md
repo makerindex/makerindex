@@ -1,46 +1,34 @@
 # MakerIndex
 
-Source code of [makerindex.dev](https://makerindex.dev), which checks whether AI assistants recommend your product.
+Source code of the software index and MCP connector at [makerindex.dev](https://makerindex.dev).
 
-- A free site check at `/makers/check`: whether AI crawlers and search engines can read your pages, plus basic security checks
-- "Has AI learned about my product?" at `/makers/learned`: your launch date next to each AI model's training cutoff
-- Ordering, payment and report pages for the paid AI answer survey. They stay off unless `ORDERS` is set. The survey runner itself (questions, models and scoring) is not in this repository
+MakerIndex is an index of apps, web services, MCP servers and AI agents that AI assistants can search:
 
-It is also an index of apps, MCP servers and AI agents that AI assistants can search:
-
-- A website (search, tool pages, maker dashboard)
+- A website (search, tool pages, collections, maker dashboard)
 - A read API: `GET /api/v1/tools`, `GET /api/v1/tools/<slug>`, `GET /api/v1/lookup?url=<address>`
 - A remote MCP server at `/mcp` (Streamable HTTP, no login): `search_tools`, `get_tool`, `lookup_address`, `list_new_tools`
 - Weekly checks: links, public package records (OSV, npm, PyPI), remote MCP server answers (tool descriptions are stored as a SHA-256 fingerprint only, tools are never called). Rules: [makerindex.dev/ranking](https://makerindex.dev/ranking#mcp-watch)
 
 Full API and MCP docs: [makerindex.dev/docs/api](https://makerindex.dev/docs/api).
 
-## Stack
+## What is in this repository
 
-Cloudflare Workers, D1 (SQLite), Workers AI, [Hono](https://hono.dev), TypeScript, Vitest. Code comments are mostly in Korean.
-
-## Run it locally
-
-Needs Node.js 22 or later.
-
-```sh
-npm install
-npm run db:migrate:local
-npm run db:seed:local
-npm run dev
-```
-
-Tests (they start the Worker locally with Miniflare):
-
-```sh
-npm test
-```
-
-GitHub sign-in needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in a `.dev.vars` file (never committed). Everything else runs without keys. Paid features stay off until their settings are added.
+- `src/`: the index (search, tool cards, publishing, owner verification, the "before you install" facts, weekly checks), the read API, the MCP server, and the site frame they share (routing, layout, policy pages)
+- `plugin/`: the Claude plugin makers use to publish a tool
+- `migrations/` and `seeds/`: the index's database tables and sample data
+- `test/`: tests for the parts above
 
 ## What is not here
 
-Planning notes, research and the operator's decision records stay private. So does the code that runs the paid survey. In this copy, the list of names the importer skips (`src/data/import-exclude.ts`) and the text that drafts survey questions (`src/data/question-drafts.ts`) are empty.
+makerindex.dev also sells an AI visibility report and runs a free site check. Their code is not in this repository. Neither are planning notes, research data or the operator's decision records.
+
+A few shared files, such as `src/index.ts` and `src/routes/web.ts`, import modules that are left out. This copy is here to be read: it does not build or run on its own, and the tests do not run without the missing files.
+
+The list of names the importer skips (`src/data/import-exclude.ts`) is empty in this copy.
+
+## Stack
+
+Cloudflare Workers, D1 (SQLite), Workers AI, [Hono](https://hono.dev), TypeScript, Vitest. Code comments are mostly in Korean.
 
 ## Rules this code keeps
 

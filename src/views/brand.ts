@@ -40,13 +40,13 @@ export const SHARE: Record<string, { file: string; ko: string; en: string }> = {
   "/": { file: "home", ko: "고객이 AI에게 물을 때 내 서비스도 추천받을 수 있게", en: "When customers ask AI, give it a reason to pick you" },
   "/makers/check": { file: "check", ko: "AI가 내 페이지를 읽을 수 있나요?", en: "Can AI read your page?" },
   "/audit": { file: "audit", ko: "AI에게 추천받고 싶다면 무엇부터 고칠지 찾아 드려요", en: "Want AI to recommend you? Find out what to fix first" },
-  "/audit/sample": { file: "sample", ko: "조사 결과를 처음부터 끝까지", en: "The whole result, start to finish" },
+  "/audit/sample": { file: "sample", ko: "진단 결과를 처음부터 끝까지", en: "The whole result, start to finish" },
   "/pricing": { file: "pricing", ko: "한 번 결제하고 찾는 AI에게 추천받을 길", en: "Pay once, see what to fix so AI can recommend you" },
   "/tools": { file: "tools", ko: "필요한 소프트웨어를 찾아보세요", en: "Find the right tool for the job" },
   "/research": { file: "research", ko: "AI가 무엇을 읽고 추천하는지 직접 측정해요", en: "What AI reads and recommends, measured first-hand" },
 };
 /** 그림을 바꾸면 올린다(메신저와 SNS가 예전 그림을 붙잡지 않게) */
-const SHARE_V = "?v=2";
+const SHARE_V = "?v=4";
 
 /** 링크를 공유했을 때 나오는 그림 */
 export function shareImage(baseUrl: string, lang: "ko" | "en", path: string): string {

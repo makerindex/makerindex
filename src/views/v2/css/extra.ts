@@ -1,5 +1,9 @@
 // 시안에서 실제 사이트로 옮기며 더한 모양: 입력 오류, 신청 방법, 점검이 실제로 읽은 것, 영어 글자 간격, 실제 사업자 정보
 export const CSS_EXTRA = String.raw`
+/* 서비스 이름의 포인트(name-point.ts) */
+.sv{color:#8fc7ff;font-weight:700}
+h1 .sv,h2 .sv,h3 .sv,h4 .sv{font-weight:inherit}
+@media print{.sv{color:#1c5ea8}}
 .form-error{display:flex;align-items:flex-start;gap:8px;margin-top:12px;color:var(--coral);font-size:15px;font-weight:650}
 .form-error .ico{flex:0 0 auto;margin-top:3px}
 /* 휴대폰에서 무엇이 조금 넘쳐도 페이지가 옆으로 밀리지 않게(iPhone Safari는 입력칸 최소 너비가 더 큼) */
@@ -17,15 +21,6 @@ figcaption.panel-title{font-weight:700}
 .cards.one{grid-template-columns:1fr}
 .cards.one .person p{max-width:62ch}
 .photo.mono{font:750 22px/1 var(--font);color:var(--mint-light);background:linear-gradient(145deg,#1a4740,#142b36);border:1px solid var(--mint-line)}
-.apply-panel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:34px;padding:30px 32px}
-.apply-panel h3{font-size:20px}
-.apply-list{counter-reset:a;display:grid;gap:4px;margin:16px 0 0;padding:0;list-style:none}
-.apply-list li{counter-increment:a;display:grid;grid-template-columns:30px 1fr;align-items:center;gap:12px;min-height:44px;font-size:16px}
-.apply-list li::before{content:counter(a);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--mint-line);background:var(--mint-bg);color:var(--mint);font:700 14px/1 var(--numbers)}
-.apply-mail{min-width:0;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel-deep)}
-.apply-mail .prompt-header{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--mint-light)}
-.apply-mail blockquote{margin:13px 0 18px;padding:0;border:0;white-space:pre-line;font-size:15px;line-height:1.75;color:var(--soft);font-weight:400}
-.apply-mail .mini{margin-top:13px}
 .apply-steps{margin-top:22px}
 .apply-steps .text-link{margin-top:6px}
 .lens.read{grid-template-columns:1fr}
@@ -48,6 +43,4 @@ figcaption.panel-title{font-weight:700}
 :lang(en) body,body:lang(en){letter-spacing:-.011em;word-break:normal;overflow-wrap:break-word}
 :lang(en) h1,:lang(en) h2{letter-spacing:-.035em}
 :lang(en) h3,:lang(en) h4,:lang(en) figcaption,:lang(en) .panel-title{letter-spacing:-.022em}
-@media(max-width:860px){.apply-panel{grid-template-columns:1fr;gap:24px;padding:24px 22px}}
-@media(max-width:560px){.apply-panel{padding:21px 18px}.apply-mail{padding:18px 16px}.apply-mail .btn{width:100%}}
 `;

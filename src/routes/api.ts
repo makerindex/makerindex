@@ -265,8 +265,8 @@ const VERIFY_MESSAGE: Record<VerifyFailure, string> = {
   dns_unavailable: "Could not check DNS. Try again in a few minutes.",
   meta_missing: "The meta tag was not found in the <head> of the site's home page.",
   repo_file_missing: "The verification file was not found in the repository's default branch.",
-  no_order: "No AI recommendation survey with a confirmed owner was found for this site under the owner's email.",
-  order_line_gone: "The line added for the survey is no longer on the site. Use another method.",
+  no_order: "No AI visibility report with a confirmed owner was found for this site under the owner's email.",
+  order_line_gone: "The line added for the report is no longer on the site. Use another method.",
 };
 
 api.post("/tools/:slug/verify", async (c) => {
